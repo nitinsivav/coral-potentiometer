@@ -14,7 +14,7 @@
         <p class="eyebrow">Two-motor calibration</p>
         <h1>Potentiometer Calibration</h1>
         <p class="page-description">
-          Balance the supply voltage between the left and right motors.
+          Adjust the wiper to divide the 12 V supply between both motors.
         </p>
       </header>
 
@@ -48,7 +48,7 @@
               aria-describedby="wiper-help"
             >
             <p id="wiper-help">
-              Drag the wiper on the circuit or use the arrow keys to change its position.
+              Drag the wiper or adjust the slider by touch; use arrow keys when the slider is focused.
             </p>
           </div>
         </section>
@@ -56,13 +56,17 @@
         <aside class="hud" aria-labelledby="hud-heading">
           <header class="panel-header">
             <h2 id="hud-heading">Calibration status</h2>
-            <p>Game readings will appear here.</p>
+            <p>Live readings from the 12 V supply.</p>
           </header>
 
           <dl class="status-grid">
             <div class="status-card">
               <dt>Level</dt>
               <dd><output id="hud-level">1</output></dd>
+            </div>
+            <div class="status-card">
+              <dt>Supply voltage</dt>
+              <dd><output id="hud-supply-voltage">12.00 V</output></dd>
             </div>
             <div class="status-card">
               <dt>Target split</dt>

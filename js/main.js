@@ -24,9 +24,18 @@ const POTENTIOMETER = Object.freeze({
 
 const wiperInput = document.querySelector("#wiper-position");
 const wiperReadout = document.querySelector("#wiper-readout");
+const supplyVoltageOutput = document.querySelector("#hud-supply-voltage");
+const leftVoltageOutput = document.querySelector("#hud-actual-left");
+const rightVoltageOutput = document.querySelector("#hud-actual-right");
 
-if (!(wiperInput instanceof HTMLInputElement) || !(wiperReadout instanceof HTMLElement)) {
-  throw new Error("The accessible wiper position control was not found.");
+if (
+  !(wiperInput instanceof HTMLInputElement)
+  || !(wiperReadout instanceof HTMLElement)
+  || !(supplyVoltageOutput instanceof HTMLElement)
+  || !(leftVoltageOutput instanceof HTMLElement)
+  || !(rightVoltageOutput instanceof HTMLElement)
+) {
+  throw new Error("The wiper control or voltage readouts were not found.");
 }
 
 const GAME_STATES = Object.freeze({
@@ -45,6 +54,7 @@ const gameState = {
   elapsedPlayTime: 0,
   reefTime: 0,
   wiperPosition: 0.5,
+  supplyVoltage: 12,
 };
 
 function transitionGameState(nextState) {
@@ -62,10 +72,17 @@ function transitionGameState(nextState) {
 }
 
 function setWiperPosition(position) {
-  gameState.wiperPosition = Math.max(0, Math.min(1, position));
-  const percentage = Math.round(gameState.wiperPosition * 100);
+  const clampedPosition = Math.max(0, Math.min(1, position));
+  const percentage = Math.round(clampedPosition * 100);
+  gameState.wiperPosition = percentage / 100;
   wiperInput.value = String(percentage);
   wiperReadout.textContent = `${percentage}%`;
+
+  const leftVoltage = gameState.supplyVoltage * gameState.wiperPosition;
+  const rightVoltage = gameState.supplyVoltage * (1 - gameState.wiperPosition);
+  supplyVoltageOutput.textContent = `${gameState.supplyVoltage.toFixed(2)} V`;
+  leftVoltageOutput.textContent = `${leftVoltage.toFixed(2)} V`;
+  rightVoltageOutput.textContent = `${rightVoltage.toFixed(2)} V`;
 }
 
 function drawWire(points, color, glow) {

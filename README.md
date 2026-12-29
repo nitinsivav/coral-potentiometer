@@ -23,4 +23,5 @@ motor readings, calibration progress, and level 2 tide conditions. HUD values
 are placeholders until gameplay is implemented. A single animation loop updates
 and renders the scene, with menu, playing, paused, level-complete, and win states
 centralized in the game state. The canvas also draws the two-node potentiometer
-and twin motors; move the wiper by dragging it or using the range control.
+and twin motors. The 12 V supply is divided live between the motors as the wiper
+moves; use canvas dragging, the keyboard-friendly range control, or touch.
