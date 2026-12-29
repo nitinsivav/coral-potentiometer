@@ -86,6 +86,11 @@ canvas {
   touch-action: none;
 }
 
+canvas:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -5px;
+}
+
 .wiper-control {
   margin-top: 14px;
   padding: 16px 18px;
@@ -95,31 +100,19 @@ canvas {
   box-shadow: 0 3px 10px rgb(27 49 43 / 4%);
 }
 
-.wiper-control label {
+.wiper-position {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  margin: 0;
   color: #2b3935;
   font-size: 0.9rem;
   font-weight: 650;
 }
 
-.wiper-control label span {
+.wiper-position output {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
-}
-
-.wiper-control input {
-  display: block;
-  width: 100%;
-  margin: 14px 0 0;
-  accent-color: var(--accent);
-  cursor: ew-resize;
-}
-
-.wiper-control input:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
 }
 
 .wiper-control p {

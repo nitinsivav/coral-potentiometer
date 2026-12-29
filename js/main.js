@@ -22,7 +22,6 @@ const POTENTIOMETER = Object.freeze({
   trackY: 211,
 });
 
-const wiperInput = document.querySelector("#wiper-position");
 const wiperReadout = document.querySelector("#wiper-readout");
 const supplyVoltageOutput = document.querySelector("#hud-supply-voltage");
 const levelOutput = document.querySelector("#hud-level");
@@ -42,8 +41,7 @@ const calibrationFeedback = document.querySelector("#calibration-feedback");
 const gameActionButton = document.querySelector("#game-action");
 
 if (
-  !(wiperInput instanceof HTMLInputElement)
-  || !(wiperReadout instanceof HTMLElement)
+  !(wiperReadout instanceof HTMLElement)
   || !(supplyVoltageOutput instanceof HTMLElement)
   || !(levelOutput instanceof HTMLElement)
   || !(targetSplitOutput instanceof HTMLElement)
@@ -76,7 +74,7 @@ const CALIBRATION = Object.freeze({
   tolerance: 0.25,
   holdDuration: 3,
   levels: {
-    1: { leftTarget: 6, rightTarget: 6 },
+    1: { leftTarget: 7.2, rightTarget: 4.8 },
     2: { leftTarget: 4, rightTarget: 8 },
   },
 });
@@ -251,7 +249,6 @@ function setWiperPosition(position) {
   const clampedPosition = Math.max(0, Math.min(1, position));
   const percentage = Math.round(clampedPosition * 100);
   gameState.wiperPosition = percentage / 100;
-  wiperInput.value = String(percentage);
   wiperReadout.textContent = `${percentage}%`;
   updateVoltageReadouts();
   updateCalibrationDisplay();
@@ -743,6 +740,7 @@ canvas.addEventListener("pointerdown", (event) => {
 
   activePointerId = event.pointerId;
   canvas.setPointerCapture(event.pointerId);
+  canvas.focus({ preventScroll: true });
   setWiperPosition(
     (position.x - POTENTIOMETER.trackStart)
       / (POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart),
@@ -774,8 +772,24 @@ function stopWiperDrag(event) {
 
 canvas.addEventListener("pointerup", stopWiperDrag);
 canvas.addEventListener("pointercancel", stopWiperDrag);
-wiperInput.addEventListener("input", () => {
-  setWiperPosition(Number(wiperInput.value) / 100);
+canvas.addEventListener("keydown", (event) => {
+  const isSmallStepLeft = event.key === "ArrowLeft" || event.key.toLowerCase() === "a";
+  const isSmallStepRight = event.key === "ArrowRight" || event.key.toLowerCase() === "d";
+  const step = event.shiftKey ? 0.05 : 0.01;
+
+  if (isSmallStepLeft) {
+    setWiperPosition(gameState.wiperPosition - step);
+  } else if (isSmallStepRight) {
+    setWiperPosition(gameState.wiperPosition + step);
+  } else if (event.key === "Home") {
+    setWiperPosition(0);
+  } else if (event.key === "End") {
+    setWiperPosition(1);
+  } else {
+    return;
+  }
+
+  event.preventDefault();
 });
 
 gameActionButton.addEventListener("click", () => {
@@ -802,7 +816,7 @@ gameActionButton.addEventListener("click", () => {
   }
 });
 
-setWiperPosition(Number(wiperInput.value) / 100);
+setWiperPosition(gameState.wiperPosition);
 updateGameActionButton();
 updateCalibrationDisplay();
 
