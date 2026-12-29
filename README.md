@@ -23,9 +23,11 @@ motor readings, calibration progress, and reserved level 2 tide fields. The
 essential calibration status is positioned above the centered game canvas.
 Level 1 targets 7.2 V / 4.8 V, with ±0.5 V tolerance and a three-second hold.
 Level 2 targets 4 V / 8 V, with ±0.25 V tolerance and a three-second hold.
-Progress resets if either reading drifts out of range. Both motor indicators
-activate and their rotors spin when calibration completes. Move the wiper by
-dragging it or using Left/Right, A/D,
+Moving calcifying barriers appear in Level 2 only; their collision boxes match
+their visible rectangles, and a wiper hit resets the hold without changing its
+position. Progress also resets if either reading drifts out of range. Both
+motor indicators activate and their rotors spin when calibration completes.
+Move the wiper by dragging it or using Left/Right, A/D,
 or Home/End; keyboard movement works without focusing a separate control. Hold
 Shift for larger steps. Escape pauses or resumes play, and Enter/Space activate
 the focused game button. The 12 V supply is divided live between the motors. A

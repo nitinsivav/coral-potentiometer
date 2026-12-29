@@ -22,6 +22,18 @@ const POTENTIOMETER = Object.freeze({
   trackY: 211,
 });
 
+const CALCIFYING_BARRIER = Object.freeze({
+  width: 30,
+  height: 44,
+  y: 148,
+  minX: 260,
+  maxX: 670,
+  movers: [
+    { speed: 55, phase: 0 },
+    { speed: 43, phase: 410 },
+  ],
+});
+
 const wiperReadout = document.querySelector("#wiper-readout");
 const supplyVoltageOutput = document.querySelector("#hud-supply-voltage");
 const levelOutput = document.querySelector("#hud-level");
@@ -99,6 +111,8 @@ const gameState = {
   wiperPosition: 0.35,
   supplyVoltage: 12,
   calibrationHoldSeconds: 0,
+  barrierTime: 0,
+  barrierCollision: false,
   motors: {
     left: false,
     right: false,
@@ -119,6 +133,46 @@ function getActualVoltages() {
     left: gameState.supplyVoltage * gameState.wiperPosition,
     right: gameState.supplyVoltage * (1 - gameState.wiperPosition),
   };
+}
+
+function getCalcifyingBarriers() {
+  if (gameState.level !== 2) {
+    return [];
+  }
+
+  const movementRange = CALCIFYING_BARRIER.maxX - CALCIFYING_BARRIER.minX;
+  const movementPeriod = movementRange * 2;
+
+  return CALCIFYING_BARRIER.movers.map(({ speed, phase }) => {
+    const positionInCycle =
+      (gameState.barrierTime * speed + phase) % movementPeriod;
+    const distance = positionInCycle <= movementRange
+      ? positionInCycle
+      : movementPeriod - positionInCycle;
+
+    return {
+      x: CALCIFYING_BARRIER.minX + distance,
+      y: CALCIFYING_BARRIER.y,
+      width: CALCIFYING_BARRIER.width,
+      height: CALCIFYING_BARRIER.height,
+    };
+  });
+}
+
+function isWiperCollidingWithBarrier() {
+  const wiperX = POTENTIOMETER.trackStart
+    + (POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart) * gameState.wiperPosition;
+  const wiperY = 170;
+  const wiperRadius = 12;
+
+  return getCalcifyingBarriers().some((barrier) => {
+    const closestX = Math.max(barrier.x, Math.min(wiperX, barrier.x + barrier.width));
+    const closestY = Math.max(barrier.y, Math.min(wiperY, barrier.y + barrier.height));
+    const distanceX = wiperX - closestX;
+    const distanceY = wiperY - closestY;
+
+    return distanceX * distanceX + distanceY * distanceY <= wiperRadius * wiperRadius;
+  });
 }
 
 function getToleranceStatus() {
@@ -161,13 +215,17 @@ function updateCalibrationDisplay() {
   const rules = getCalibrationRules();
   calibrationInstructions.textContent =
     `Bring both motors within ±${rules.tolerance.toFixed(2)} V and hold steady for `
-    + `${rules.holdDuration} seconds to start them.`;
+    + `${rules.holdDuration} seconds to start them.`
+    + (gameState.level === 2
+      ? " Avoid the moving calcifying barriers; contact resets the hold."
+      : "");
   const status = getToleranceStatus();
   const bothInRange = status.left && status.right;
-  const progress = bothInRange
+  const canCalibrate = bothInRange && !gameState.barrierCollision;
+  const progress = canCalibrate
     ? (gameState.calibrationHoldSeconds / rules.holdDuration) * 100
     : 0;
-  const holdSeconds = bothInRange ? gameState.calibrationHoldSeconds : 0;
+  const holdSeconds = canCalibrate ? gameState.calibrationHoldSeconds : 0;
   const holdPercent = Math.round(progress);
   setProgress(leftProgress, leftProgressValue, leftProgressState, progress, status.left);
   setProgress(rightProgress, rightProgressValue, rightProgressState, progress, status.right);
@@ -187,6 +245,8 @@ function updateCalibrationDisplay() {
     calibrationFeedback.textContent = "Both motors are calibrated and running. Continue to the next level.";
   } else if (gameState.current === GAME_STATES.WIN) {
     calibrationFeedback.textContent = "Both motors are running. All levels are calibrated!";
+  } else if (gameState.barrierCollision) {
+    calibrationFeedback.textContent = "A calcifying barrier hit the wiper. Hold progress reset.";
   } else if (bothInRange) {
     calibrationFeedback.textContent = "Both readings are in range. Keep the wiper steady.";
   } else if (status.left && !status.right) {
@@ -202,7 +262,7 @@ function updateCalibration(deltaSeconds) {
   const rules = getCalibrationRules();
   const status = getToleranceStatus();
 
-  if (status.left && status.right) {
+  if (status.left && status.right && !gameState.barrierCollision) {
     gameState.calibrationHoldSeconds = Math.min(
       rules.holdDuration,
       gameState.calibrationHoldSeconds + deltaSeconds,
@@ -436,6 +496,40 @@ function drawPotentiometerAndMotors() {
     gameState.motors.right,
     gameState.reefTime,
   );
+}
+
+function drawCalcifyingBarriers() {
+  for (const barrier of getCalcifyingBarriers()) {
+    context.save();
+    context.fillStyle = "rgba(201, 202, 180, 0.94)";
+    context.strokeStyle = "#5f6b60";
+    context.lineWidth = 2;
+    context.fillRect(barrier.x, barrier.y, barrier.width, barrier.height);
+    context.strokeRect(
+      barrier.x + 1,
+      barrier.y + 1,
+      barrier.width - 2,
+      barrier.height - 2,
+    );
+
+    context.strokeStyle = "rgba(87, 105, 94, 0.9)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(barrier.x + 5, barrier.y + 7);
+    context.lineTo(barrier.x + 12, barrier.y + 15);
+    context.lineTo(barrier.x + 7, barrier.y + 24);
+    context.moveTo(barrier.x + 22, barrier.y + 4);
+    context.lineTo(barrier.x + 16, barrier.y + 16);
+    context.lineTo(barrier.x + 24, barrier.y + 29);
+    context.moveTo(barrier.x + 5, barrier.y + 34);
+    context.lineTo(barrier.x + 13, barrier.y + 28);
+    context.stroke();
+
+    context.fillStyle = "#edf0de";
+    context.fillRect(barrier.x + 3, barrier.y + 3, 5, 5);
+    context.fillRect(barrier.x + barrier.width - 8, barrier.y + barrier.height - 8, 5, 5);
+    context.restore();
+  }
 }
 
 function drawLightBeam(topX, topWidth, bottomX, bottomWidth) {
@@ -743,13 +837,22 @@ function updateGame(deltaSeconds) {
 
   if (gameState.current === GAME_STATES.PLAYING) {
     gameState.elapsedPlayTime += deltaSeconds;
+    if (gameState.level === 2) {
+      gameState.barrierTime += deltaSeconds;
+      gameState.barrierCollision = isWiperCollidingWithBarrier();
+    } else {
+      gameState.barrierCollision = false;
+    }
     updateCalibration(deltaSeconds);
+  } else {
+    gameState.barrierCollision = false;
   }
 }
 
 function renderGame() {
   drawReef(gameState.reefTime);
   drawPotentiometerAndMotors();
+  drawCalcifyingBarriers();
 }
 
 function getCanvasPosition(event) {
@@ -841,6 +944,8 @@ function performGameAction() {
   } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
     gameState.level += 1;
     gameState.calibrationHoldSeconds = 0;
+    gameState.barrierTime = 0;
+    gameState.barrierCollision = false;
     gameState.motors.left = false;
     gameState.motors.right = false;
     setWiperPosition(0.25);
@@ -848,6 +953,8 @@ function performGameAction() {
   } else if (gameState.current === GAME_STATES.WIN) {
     gameState.level = 1;
     gameState.calibrationHoldSeconds = 0;
+    gameState.barrierTime = 0;
+    gameState.barrierCollision = false;
     gameState.motors.left = false;
     gameState.motors.right = false;
     setWiperPosition(0.35);
