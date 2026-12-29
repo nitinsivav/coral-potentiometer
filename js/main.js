@@ -91,6 +91,10 @@ const gameState = {
   wiperPosition: 0.25,
   supplyVoltage: 12,
   calibrationHoldSeconds: 0,
+  motors: {
+    left: false,
+    right: false,
+  },
 };
 
 function getTargetSplit() {
@@ -135,9 +139,14 @@ function setProgress(progressElement, valueElement, progressStateElement, value,
   const percent = Math.round(value);
   progressElement.value = percent;
   progressElement.setAttribute("value", String(percent));
+  progressElement.textContent = `${percent}%`;
   progressElement.setAttribute("aria-valuetext", `${percent} percent`);
   valueElement.textContent = `${percent}%`;
-  progressStateElement.textContent = inRange ? "In range" : "Adjust";
+  progressStateElement.textContent = value >= 100
+    ? "Running"
+    : inRange
+      ? "In range"
+      : "Adjust";
 }
 
 function updateCalibrationDisplay() {
@@ -152,6 +161,7 @@ function updateCalibrationDisplay() {
   setProgress(rightProgress, rightProgressValue, rightProgressState, progress, status.right);
   holdProgress.value = holdPercent;
   holdProgress.setAttribute("value", String(holdPercent));
+  holdProgress.textContent = `${holdPercent}%`;
   holdProgress.setAttribute("aria-valuetext", `${holdPercent} percent`);
   holdProgressValue.textContent =
     `${holdSeconds.toFixed(1)} / ${CALIBRATION.holdDuration.toFixed(1)} sec`;
@@ -162,9 +172,9 @@ function updateCalibrationDisplay() {
   } else if (gameState.current === GAME_STATES.PAUSED) {
     calibrationFeedback.textContent = "Calibration paused. Resume when you are ready.";
   } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
-    calibrationFeedback.textContent = "Both motors calibrated. Continue to the next level.";
+    calibrationFeedback.textContent = "Both motors are calibrated and running. Continue to the next level.";
   } else if (gameState.current === GAME_STATES.WIN) {
-    calibrationFeedback.textContent = "Both levels calibrated. Calibration complete!";
+    calibrationFeedback.textContent = "Both motors are running. All levels are calibrated!";
   } else if (bothInRange) {
     calibrationFeedback.textContent = "Both readings are in range. Keep the wiper steady.";
   } else if (status.left && !status.right) {
@@ -184,13 +194,19 @@ function updateCalibration(deltaSeconds) {
       CALIBRATION.holdDuration,
       gameState.calibrationHoldSeconds + deltaSeconds,
     );
+    if (gameState.calibrationHoldSeconds >= CALIBRATION.holdDuration) {
+      gameState.motors.left = true;
+      gameState.motors.right = true;
+    }
   } else {
     gameState.calibrationHoldSeconds = 0;
+    gameState.motors.left = false;
+    gameState.motors.right = false;
   }
 
   updateCalibrationDisplay();
 
-  if (gameState.calibrationHoldSeconds < CALIBRATION.holdDuration) {
+  if (!gameState.motors.left || !gameState.motors.right) {
     return;
   }
 
@@ -260,10 +276,10 @@ function drawWire(points, color, glow) {
   context.restore();
 }
 
-function drawMotor(x, y, label, color, glow) {
+function drawMotor(x, y, label, color, glow, isRunning, timeSeconds) {
   context.save();
   context.shadowColor = glow;
-  context.shadowBlur = 16;
+  context.shadowBlur = isRunning ? 24 : 12;
   context.fillStyle = "#092331";
   context.strokeStyle = color;
   context.lineWidth = 3;
@@ -276,20 +292,23 @@ function drawMotor(x, y, label, color, glow) {
   context.strokeStyle = "rgba(214, 255, 246, 0.82)";
   context.lineWidth = 2;
   context.lineCap = "round";
+  context.translate(x, y);
+  context.rotate(isRunning ? timeSeconds * 6 : 0);
 
   for (let index = 0; index < 3; index += 1) {
     const angle = (index * Math.PI * 2) / 3 - Math.PI / 2;
     context.beginPath();
-    context.moveTo(x + Math.cos(angle) * 8, y + Math.sin(angle) * 8);
-    context.lineTo(x + Math.cos(angle) * 23, y + Math.sin(angle) * 23);
+    context.moveTo(Math.cos(angle) * 8, Math.sin(angle) * 8);
+    context.lineTo(Math.cos(angle) * 23, Math.sin(angle) * 23);
     context.stroke();
   }
 
   context.fillStyle = color;
   context.beginPath();
-  context.arc(x, y, 7, 0, Math.PI * 2);
+  context.arc(0, 0, 7, 0, Math.PI * 2);
   context.fill();
 
+  context.setTransform(1, 0, 0, 1, 0, 0);
   context.fillStyle = "#e0fff6";
   context.font = "bold 11px 'Courier New', monospace";
   context.textAlign = "center";
@@ -392,8 +411,24 @@ function drawPotentiometerAndMotors() {
   context.stroke();
   context.restore();
 
-  drawMotor(390, 354, "LEFT MOTOR", "#48dfc1", "#30ffe0");
-  drawMotor(570, 354, "RIGHT MOTOR", "#c08bff", "#9d64ff");
+  drawMotor(
+    390,
+    354,
+    "LEFT MOTOR",
+    "#48dfc1",
+    "#30ffe0",
+    gameState.motors.left,
+    gameState.reefTime,
+  );
+  drawMotor(
+    570,
+    354,
+    "RIGHT MOTOR",
+    "#c08bff",
+    "#9d64ff",
+    gameState.motors.right,
+    gameState.reefTime,
+  );
 }
 
 function drawLightBeam(topX, topWidth, bottomX, bottomWidth) {
@@ -753,11 +788,15 @@ gameActionButton.addEventListener("click", () => {
   } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
     gameState.level += 1;
     gameState.calibrationHoldSeconds = 0;
+    gameState.motors.left = false;
+    gameState.motors.right = false;
     setWiperPosition(0.25);
     transitionGameState(GAME_STATES.PLAYING);
   } else if (gameState.current === GAME_STATES.WIN) {
     gameState.level = 1;
     gameState.calibrationHoldSeconds = 0;
+    gameState.motors.left = false;
+    gameState.motors.right = false;
     setWiperPosition(0.25);
     transitionGameState(GAME_STATES.MENU);
   }

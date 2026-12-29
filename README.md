@@ -22,8 +22,10 @@ shapes. The responsive page includes an accessible HUD for level, target split,
 motor readings, calibration progress, and reserved level 2 tide fields. Level 1
 targets 6 V / 6 V, and Level 2 targets 4 V / 8 V, with a ±0.25 V tolerance. Keep
 both readings within tolerance for three seconds to complete a level; progress
-resets if either reading drifts out of range. A single animation loop updates
-and renders the scene, with menu, playing, paused, level-complete, and win states
-centralized in the game state. The canvas draws the two-node potentiometer and
-twin motors. The 12 V supply is divided live between the motors as the wiper
-moves; use canvas dragging, the keyboard-friendly range control, or touch.
+resets if either reading drifts out of range. Both motor indicators activate
+and their rotors spin when calibration completes. A single animation loop
+updates and renders the scene, with menu, playing, paused, level-complete, and
+win states centralized in the game state. The canvas draws the two-node
+potentiometer and twin motors. The 12 V supply is divided live between the
+motors as the wiper moves; use canvas dragging, the keyboard-friendly range
+control, or touch.
