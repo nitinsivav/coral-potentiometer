@@ -1,16 +1,15 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, sans-serif;
-  background: #101820;
-  color: #f2f5f7;
+  font-family: "Courier New", monospace;
+  background: #06121c;
+  color: #d3fff2;
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
 
-  --surface: #182630;
-  --surface-raised: #202f3a;
-  --border: #40515d;
-  --text-muted: #bdc9d0;
-  --accent: #61d6c3;
+  --surface: #091c29;
+  --surface-raised: #0e2935;
+  --border: #28675f;
+  --text-muted: #98c7bd;
+  --accent: #6affd4;
 }
 
 * {
@@ -21,43 +20,56 @@ body {
   min-height: 100vh;
   margin: 0;
   padding: clamp(16px, 4vw, 48px);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgb(13 87 91 / 28%), transparent 58%),
+    linear-gradient(90deg, transparent 49.8%, rgb(61 180 157 / 4%) 50%, transparent 50.2%);
 }
 
 .game-page {
-  width: min(100%, 1200px);
+  width: min(100%, 1240px);
   margin: 0 auto;
 }
 
 .page-header {
-  margin-bottom: 24px;
-  text-align: center;
+  margin-bottom: 20px;
+  padding: 18px 22px;
+  border: 2px solid var(--border);
+  background: linear-gradient(110deg, #0b2531, #081923 72%);
+  box-shadow: 4px 4px 0 #02090e, 0 0 18px rgb(63 255 205 / 8%);
 }
 
 .eyebrow {
-  margin: 0 0 8px;
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 8px;
+  border: 1px solid #34796d;
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
-  line-height: 1.15;
+  color: #e0fff6;
+  font-size: clamp(1.45rem, 4vw, 2.25rem);
+  line-height: 1.2;
+  text-shadow: 2px 2px 0 #15564e, 0 0 14px rgb(81 255 211 / 28%);
+  text-transform: uppercase;
 }
 
 .page-description {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--text-muted);
+  font-size: 0.88rem;
 }
 
 .game-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
   align-items: start;
-  gap: 20px;
+  gap: 16px;
 }
 
 .play-area,
@@ -67,41 +79,50 @@ h1 {
 
 .canvas-frame {
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 16px 40px rgb(0 0 0 / 20%);
+  border: 3px solid #28675f;
+  background: #04131d;
+  box-shadow:
+    0 0 0 2px #02090e,
+    0 0 24px rgb(58 255 213 / 13%),
+    5px 5px 0 #02090e;
 }
 
 canvas {
   display: block;
   width: 100%;
   height: auto;
-  background: var(--surface);
+  background: #052d40;
 }
 
 .hud {
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  padding: 17px;
+  border: 3px double #34796d;
+  background:
+    linear-gradient(145deg, rgb(29 86 82 / 13%), transparent 58%),
+    var(--surface);
+  box-shadow: 4px 4px 0 #02090e;
 }
 
 .panel-header {
-  margin-bottom: 16px;
+  margin: -1px -1px 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #28675f;
 }
 
 .panel-header h2,
 .progress-panel h3,
 .tide-panel h3 {
   margin: 0;
-  font-size: 1rem;
+  color: var(--accent);
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .panel-header p {
-  margin: 4px 0 0;
+  margin: 7px 0 0;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: 0.73rem;
 }
 
 .status-grid {
@@ -113,52 +134,73 @@ canvas {
 
 .status-card {
   min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 10px;
+  border: 1px solid #23554f;
   background: var(--surface-raised);
+  box-shadow: inset 2px 2px 0 rgb(0 0 0 / 22%);
 }
 
 .status-card dt,
 .tide-readings dt {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .status-card dd,
 .tide-readings dd {
   margin: 4px 0 0;
-  font-size: 1.05rem;
+  color: #edfff8;
+  font-size: 1rem;
   font-weight: 700;
+  text-shadow: 0 0 8px rgb(106 255 212 / 24%);
 }
 
 .progress-panel,
 .tide-panel {
-  margin-top: 20px;
+  margin-top: 17px;
 }
 
 .progress-item {
-  margin-top: 12px;
+  margin-top: 11px;
 }
 
 .progress-item label {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 6px;
-  font-size: 0.875rem;
+  margin-bottom: 5px;
+  color: #d3fff2;
+  font-size: 0.76rem;
 }
 
 .progress-item progress {
+  appearance: none;
   display: block;
   width: 100%;
-  height: 10px;
-  accent-color: var(--accent);
+  height: 12px;
+  border: 1px solid #28675f;
+  background: #04131d;
+}
+
+.progress-item progress::-webkit-progress-bar {
+  background: #04131d;
+}
+
+.progress-item progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #21aa9a, #6affd4);
+  box-shadow: 0 0 8px rgb(106 255 212 / 42%);
+}
+
+.progress-item progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #21aa9a, #6affd4);
+  box-shadow: 0 0 8px rgb(106 255 212 / 42%);
 }
 
 .tide-panel {
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  border-top: 1px dashed #28675f;
 }
 
 .tide-panel[hidden] {
@@ -168,8 +210,8 @@ canvas {
 .tide-readings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 12px 0 0;
+  gap: 10px;
+  margin: 10px 0 0;
 }
 
 .visually-hidden {
@@ -187,12 +229,20 @@ canvas {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hud {
+  .page-header {
     padding: 16px;
+  }
+
+  .hud {
+    padding: 15px;
   }
 }
 
 @media (max-width: 420px) {
+  body {
+    padding: 14px;
+  }
+
   .status-grid {
     grid-template-columns: minmax(0, 1fr);
   }
