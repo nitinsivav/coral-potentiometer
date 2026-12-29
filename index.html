@@ -9,16 +9,106 @@
     <script src="js/main.js" defer></script>
   </head>
   <body>
-    <main class="game">
-      <h1>Potentiometer Calibration</h1>
-      <canvas
-        id="game-canvas"
-        width="960"
-        height="540"
-        aria-label="Potentiometer Calibration game canvas"
-      >
-        Your browser does not support the HTML canvas.
-      </canvas>
+    <main class="game-page">
+      <header class="page-header">
+        <p class="eyebrow">Two-motor calibration</p>
+        <h1>Potentiometer Calibration</h1>
+        <p class="page-description">
+          Balance the supply voltage between the left and right motors.
+        </p>
+      </header>
+
+      <div class="game-layout">
+        <section class="play-area" aria-labelledby="play-area-heading">
+          <h2 class="visually-hidden" id="play-area-heading">Game area</h2>
+          <div class="canvas-frame">
+            <canvas
+              id="game-canvas"
+              width="960"
+              height="540"
+              aria-label="Game canvas. Gameplay will appear here."
+            >
+              Your browser does not support the HTML canvas. Gameplay will
+              appear here.
+            </canvas>
+          </div>
+        </section>
+
+        <aside class="hud" aria-labelledby="hud-heading">
+          <header class="panel-header">
+            <h2 id="hud-heading">Calibration status</h2>
+            <p>Game readings will appear here.</p>
+          </header>
+
+          <dl class="status-grid">
+            <div class="status-card">
+              <dt>Level</dt>
+              <dd><output id="hud-level">1</output></dd>
+            </div>
+            <div class="status-card">
+              <dt>Target split</dt>
+              <dd><output id="hud-target-split">— / —</output></dd>
+            </div>
+            <div class="status-card">
+              <dt>Actual left</dt>
+              <dd><output id="hud-actual-left">— V</output></dd>
+            </div>
+            <div class="status-card">
+              <dt>Actual right</dt>
+              <dd><output id="hud-actual-right">— V</output></dd>
+            </div>
+          </dl>
+
+          <section class="progress-panel" aria-labelledby="progress-heading">
+            <h3 id="progress-heading">Calibration progress</h3>
+            <div class="progress-item">
+              <label id="left-progress-label" for="left-progress">
+                Left motor <span id="left-progress-value">0%</span>
+              </label>
+              <progress
+                id="left-progress"
+                aria-labelledby="left-progress-label"
+                max="100"
+                value="0"
+              >
+                0%
+              </progress>
+            </div>
+            <div class="progress-item">
+              <label id="right-progress-label" for="right-progress">
+                Right motor <span id="right-progress-value">0%</span>
+              </label>
+              <progress
+                id="right-progress"
+                aria-labelledby="right-progress-label"
+                max="100"
+                value="0"
+              >
+                0%
+              </progress>
+            </div>
+          </section>
+
+          <section
+            class="tide-panel"
+            id="tide-status"
+            aria-labelledby="tide-heading"
+            hidden
+          >
+            <h3 id="tide-heading">Tide conditions</h3>
+            <dl class="tide-readings">
+              <div>
+                <dt>Phase</dt>
+                <dd><output id="tide-phase">—</output></dd>
+              </div>
+              <div>
+                <dt>Time to reversal</dt>
+                <dd><output id="tide-time-to-reversal">—</output></dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+      </div>
     </main>
   </body>
 </html>

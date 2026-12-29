@@ -17,5 +17,6 @@ Open `index.html` in a modern web browser. No build step or dependencies are req
 ```
 
 The game canvas uses a fixed logical resolution of 960 × 540 and scales to fit
-the available page width. Gameplay, input handling, and game states will be
-added in later phases.
+the available page width. The responsive page includes an accessible HUD for
+level, target split, motor readings, calibration progress, and level 2 tide
+conditions. HUD values are placeholders until gameplay is implemented.
