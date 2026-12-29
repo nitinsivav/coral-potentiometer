@@ -37,6 +37,7 @@ const leftProgressState = document.querySelector("#left-progress-state");
 const rightProgressState = document.querySelector("#right-progress-state");
 const holdProgress = document.querySelector("#hold-progress");
 const holdProgressValue = document.querySelector("#hold-progress-value");
+const calibrationInstructions = document.querySelector("#calibration-instructions");
 const calibrationFeedback = document.querySelector("#calibration-feedback");
 const gameActionButton = document.querySelector("#game-action");
 
@@ -56,6 +57,7 @@ if (
   || !(rightProgressState instanceof HTMLElement)
   || !(holdProgress instanceof HTMLProgressElement)
   || !(holdProgressValue instanceof HTMLElement)
+  || !(calibrationInstructions instanceof HTMLElement)
   || !(calibrationFeedback instanceof HTMLElement)
   || !(gameActionButton instanceof HTMLButtonElement)
 ) {
@@ -71,11 +73,19 @@ const GAME_STATES = Object.freeze({
 });
 
 const CALIBRATION = Object.freeze({
-  tolerance: 0.25,
-  holdDuration: 3,
   levels: {
-    1: { leftTarget: 7.2, rightTarget: 4.8 },
-    2: { leftTarget: 4, rightTarget: 8 },
+    1: {
+      leftTarget: 6,
+      rightTarget: 6,
+      tolerance: 1,
+      holdDuration: 2,
+    },
+    2: {
+      leftTarget: 4,
+      rightTarget: 8,
+      tolerance: 0.25,
+      holdDuration: 3,
+    },
   },
 });
 
@@ -86,7 +96,7 @@ const gameState = {
   timeInState: 0,
   elapsedPlayTime: 0,
   reefTime: 0,
-  wiperPosition: 0.25,
+  wiperPosition: 0.35,
   supplyVoltage: 12,
   calibrationHoldSeconds: 0,
   motors: {
@@ -95,13 +105,13 @@ const gameState = {
   },
 };
 
-function getTargetSplit() {
-  const targets = CALIBRATION.levels[gameState.level];
-  if (!targets) {
+function getCalibrationRules() {
+  const rules = CALIBRATION.levels[gameState.level];
+  if (!rules) {
     throw new Error(`No calibration targets configured for level ${gameState.level}.`);
   }
 
-  return targets;
+  return rules;
 }
 
 function getActualVoltages() {
@@ -112,23 +122,23 @@ function getActualVoltages() {
 }
 
 function getToleranceStatus() {
-  const targets = getTargetSplit();
+  const rules = getCalibrationRules();
   const actual = getActualVoltages();
 
   return {
-    left: Math.abs(actual.left - targets.leftTarget) <= CALIBRATION.tolerance,
-    right: Math.abs(actual.right - targets.rightTarget) <= CALIBRATION.tolerance,
+    left: Math.abs(actual.left - rules.leftTarget) <= rules.tolerance,
+    right: Math.abs(actual.right - rules.rightTarget) <= rules.tolerance,
   };
 }
 
 function updateVoltageReadouts() {
-  const targets = getTargetSplit();
+  const rules = getCalibrationRules();
   const actual = getActualVoltages();
   levelOutput.textContent = String(gameState.level);
   supplyVoltageOutput.textContent = `${gameState.supplyVoltage.toFixed(2)} V`;
   targetSplitOutput.textContent =
-    `${targets.leftTarget.toFixed(2)} V / ${targets.rightTarget.toFixed(2)} V`;
-  toleranceOutput.textContent = `±${CALIBRATION.tolerance.toFixed(2)} V`;
+    `${rules.leftTarget.toFixed(2)} V / ${rules.rightTarget.toFixed(2)} V`;
+  toleranceOutput.textContent = `±${rules.tolerance.toFixed(2)} V`;
   leftVoltageOutput.textContent = `${actual.left.toFixed(2)} V`;
   rightVoltageOutput.textContent = `${actual.right.toFixed(2)} V`;
 }
@@ -148,10 +158,14 @@ function setProgress(progressElement, valueElement, progressStateElement, value,
 }
 
 function updateCalibrationDisplay() {
+  const rules = getCalibrationRules();
+  calibrationInstructions.textContent =
+    `Bring both motors within ±${rules.tolerance.toFixed(2)} V and hold steady for `
+    + `${rules.holdDuration} seconds to start them.`;
   const status = getToleranceStatus();
   const bothInRange = status.left && status.right;
   const progress = bothInRange
-    ? (gameState.calibrationHoldSeconds / CALIBRATION.holdDuration) * 100
+    ? (gameState.calibrationHoldSeconds / rules.holdDuration) * 100
     : 0;
   const holdSeconds = bothInRange ? gameState.calibrationHoldSeconds : 0;
   const holdPercent = Math.round(progress);
@@ -162,7 +176,7 @@ function updateCalibrationDisplay() {
   holdProgress.textContent = `${holdPercent}%`;
   holdProgress.setAttribute("aria-valuetext", `${holdPercent} percent`);
   holdProgressValue.textContent =
-    `${holdSeconds.toFixed(1)} / ${CALIBRATION.holdDuration.toFixed(1)} sec`;
+    `${holdSeconds.toFixed(1)} / ${rules.holdDuration.toFixed(1)} sec`;
 
   if (gameState.current === GAME_STATES.MENU) {
     calibrationFeedback.textContent =
@@ -185,14 +199,15 @@ function updateCalibrationDisplay() {
 }
 
 function updateCalibration(deltaSeconds) {
+  const rules = getCalibrationRules();
   const status = getToleranceStatus();
 
   if (status.left && status.right) {
     gameState.calibrationHoldSeconds = Math.min(
-      CALIBRATION.holdDuration,
+      rules.holdDuration,
       gameState.calibrationHoldSeconds + deltaSeconds,
     );
-    if (gameState.calibrationHoldSeconds >= CALIBRATION.holdDuration) {
+    if (gameState.calibrationHoldSeconds >= rules.holdDuration) {
       gameState.motors.left = true;
       gameState.motors.right = true;
     }
@@ -614,7 +629,35 @@ function drawParticles(timeSeconds) {
   }
 }
 
+function drawLevelOneReef(timeSeconds) {
+  const water = context.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
+  water.addColorStop(0, "#184b5a");
+  water.addColorStop(0.65, "#14515a");
+  water.addColorStop(1, "#123743");
+  context.fillStyle = water;
+  context.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  const sunlight = context.createRadialGradient(478, 28, 12, 478, 28, 360);
+  sunlight.addColorStop(0, "rgba(204, 239, 213, 0.2)");
+  sunlight.addColorStop(1, "rgba(204, 239, 213, 0)");
+  context.fillStyle = sunlight;
+  context.fillRect(0, 0, LOGICAL_WIDTH, 440);
+
+  drawLightBeam(465, 40, 490, 190);
+  drawSeafloor();
+  drawSeaPlant(45, 476, 0.62, "#488f80", "#487d72", 18);
+  drawTubeCoral(135, 474, 0.5, "#a38371", "#806c5d");
+  drawBranchCoral(850, 477, 0.62, "#8c7c75", "#726b61");
+  drawSeaPlant(920, 476, 0.68, "#4c8f82", "#487d72", -18);
+  drawParticles(timeSeconds);
+}
+
 function drawReef(timeSeconds) {
+  if (gameState.level === 1) {
+    drawLevelOneReef(timeSeconds);
+    return;
+  }
+
   const water = context.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
   water.addColorStop(0, "#06314a");
   water.addColorStop(0.55, "#075064");
@@ -811,7 +854,7 @@ gameActionButton.addEventListener("click", () => {
     gameState.calibrationHoldSeconds = 0;
     gameState.motors.left = false;
     gameState.motors.right = false;
-    setWiperPosition(0.25);
+    setWiperPosition(0.35);
     transitionGameState(GAME_STATES.MENU);
   }
 });

@@ -14,7 +14,7 @@
         <p class="eyebrow">Two-motor calibration</p>
         <h1>Potentiometer Calibration</h1>
         <p class="page-description">
-          Adjust the wiper to divide the 12 V supply between both motors.
+          Learn how the wiper divides the 12 V supply between two reef motors.
         </p>
       </header>
 
@@ -28,23 +28,33 @@
               height="540"
               tabindex="0"
               aria-keyshortcuts="ArrowLeft ArrowRight A D Home End"
-              aria-label="Underwater reef and potentiometer circuit illustration."
+              aria-label="Reef calibration canvas with a horizontal two-node potentiometer and two motor outputs."
               aria-describedby="wiper-help"
             >
-              Your browser does not support the HTML canvas. Use the wiper
-              position control below to move the potentiometer wiper.
+              Your browser does not support the HTML canvas. Focus the canvas
+              and use Left/Right or A/D to move the wiper.
             </canvas>
           </div>
           <div class="wiper-control">
             <p class="wiper-position">
               Wiper position
-              <output id="wiper-readout">25%</output>
+              <output id="wiper-readout">35%</output>
             </p>
             <p id="wiper-help">
               Focus the circuit, then use Left/Right or A/D to move the wiper.
               Hold Shift for larger steps. Use the Start/Pause button with Enter or Space.
             </p>
           </div>
+          <section class="voltage-guide" aria-labelledby="voltage-guide-heading">
+            <h2 id="voltage-guide-heading">How voltage splits</h2>
+            <p>
+              The wiper position <var>p</var> sets the left motor to
+              <strong>12 V × p</strong> and the right motor to
+              <strong>12 V × (1 − p)</strong>. Moving the wiper toward Node B
+              raises the left voltage and lowers the right; together they always
+              add up to 12 V.
+            </p>
+          </section>
         </section>
 
         <aside class="hud" aria-labelledby="hud-heading">
@@ -83,7 +93,7 @@
           <section class="calibration-panel" aria-labelledby="calibration-heading">
             <h3 id="calibration-heading">Calibration process</h3>
             <p id="calibration-instructions">
-              Bring both motors within tolerance and hold their readings steady for 3 seconds to start them.
+              Bring both motors within the displayed tolerance and hold steady to start them.
             </p>
             <p id="calibration-feedback" role="status" aria-live="polite">
               Start when ready. Calibration progress resets if either reading leaves tolerance.
