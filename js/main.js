@@ -25,13 +25,14 @@ const POTENTIOMETER = Object.freeze({
 const CALCIFYING_BARRIER = Object.freeze({
   width: 30,
   height: 44,
-  y: 148,
+  centerY: 170,
+  verticalAmplitude: 120,
   minX: 260,
   maxX: 670,
   phaseDuration: 8,
   movers: [
-    { startX: 580, speed: 48 },
-    { startX: 420, speed: 54 },
+    { startX: 580, speed: 40, verticalDirection: -1 },
+    { startX: 420, speed: 20, verticalDirection: 1 },
   ],
 });
 
@@ -113,7 +114,7 @@ const CALIBRATION = Object.freeze({
       leftTarget: 4,
       rightTarget: 8,
       tolerance: 0.25,
-      holdDuration: 3,
+      holdDuration: 4,
     },
   },
 });
@@ -158,12 +159,22 @@ function getCalcifyingBarriers() {
     return [];
   }
 
-  return gameState.barrierPositions.map((x) => ({
-    x,
-    y: CALCIFYING_BARRIER.y,
-    width: CALCIFYING_BARRIER.width,
-    height: CALCIFYING_BARRIER.height,
-  }));
+  const verticalWave = Math.cos(
+    Math.PI * gameState.barrierTime / CALCIFYING_BARRIER.phaseDuration,
+  );
+
+  return gameState.barrierPositions.map((x, index) => {
+    const mover = CALCIFYING_BARRIER.movers[index];
+    const centerY = CALCIFYING_BARRIER.centerY
+      + mover.verticalDirection * CALCIFYING_BARRIER.verticalAmplitude * verticalWave;
+
+    return {
+      x,
+      y: centerY - CALCIFYING_BARRIER.height / 2,
+      width: CALCIFYING_BARRIER.width,
+      height: CALCIFYING_BARRIER.height,
+    };
+  });
 }
 
 function getTideState() {
@@ -279,7 +290,7 @@ function updateCalibrationDisplay() {
     `Bring both motors within ±${rules.tolerance.toFixed(2)} V and hold steady for `
     + `${rules.holdDuration} seconds to start them.`
     + (gameState.level === 2
-      ? " Avoid the moving calcifying barriers; contact resets the hold."
+      ? " Barriers sweep across the wiper near mid-phase; contact resets the hold."
       : "");
   const status = getToleranceStatus();
   const bothInRange = status.left && status.right;

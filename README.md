@@ -22,15 +22,18 @@ shapes. The responsive page includes an accessible HUD for level, target split,
 motor readings, calibration progress, and Level 2 tide phase and countdown. The
 essential calibration status is positioned above the centered game canvas.
 Level 1 targets 7.2 V / 4.8 V, with ±0.5 V tolerance and a three-second hold.
-Level 2 targets 4 V / 8 V, with ±0.25 V tolerance and a three-second hold.
+Level 2 targets 4 V / 8 V, with ±0.25 V tolerance and a four-second hold.
 Moving calcifying barriers appear in Level 2 only; their collision boxes match
 their visible rectangles, and a wiper hit resets the hold without changing its
 position. Level 2 uses a distinct deeper reef layout and an eight-second ebb/flood
 tide cycle. The current direction and time to reversal appear in the HUD; the
-barriers and visible current arrows reverse together. The tide pauses with the
-game and resets when a new run begins. Progress also resets if either reading
-drifts out of range. Both motor indicators activate and their rotors spin when
-calibration completes.
+barriers and visible current arrows reverse together. Barriers also sweep
+vertically across the wiper track near each phase midpoint, leaving predictable
+clear intervals long enough to calibrate. Contact resets the hold, so the player
+must time calibration around the hazard. The tide pauses with the game and
+resets when a new run begins. Progress also resets if either reading drifts out
+of range. Both motor indicators activate and their rotors spin when calibration
+completes.
 Move the wiper by dragging it or using Left/Right, A/D,
 or Home/End; keyboard movement works without focusing a separate control. Hold
 Shift for larger steps. The short Level 1 tutorial and game controls appear below
