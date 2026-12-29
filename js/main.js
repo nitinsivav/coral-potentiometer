@@ -776,6 +776,7 @@ function isNearPotentiometer(position) {
 let activePointerId = null;
 
 canvas.addEventListener("pointerdown", (event) => {
+  canvas.focus({ preventScroll: true });
   const position = getCanvasPosition(event);
   if (!isNearPotentiometer(position)) {
     return;
@@ -783,7 +784,6 @@ canvas.addEventListener("pointerdown", (event) => {
 
   activePointerId = event.pointerId;
   canvas.setPointerCapture(event.pointerId);
-  canvas.focus({ preventScroll: true });
   setWiperPosition(
     (position.x - POTENTIOMETER.trackStart)
       / (POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart),
@@ -815,7 +815,7 @@ function stopWiperDrag(event) {
 
 canvas.addEventListener("pointerup", stopWiperDrag);
 canvas.addEventListener("pointercancel", stopWiperDrag);
-canvas.addEventListener("keydown", (event) => {
+function moveWiperWithKeyboard(event) {
   const isSmallStepLeft = event.key === "ArrowLeft" || event.key.toLowerCase() === "a";
   const isSmallStepRight = event.key === "ArrowRight" || event.key.toLowerCase() === "d";
   const step = event.shiftKey ? 0.05 : 0.01;
@@ -829,13 +829,14 @@ canvas.addEventListener("keydown", (event) => {
   } else if (event.key === "End") {
     setWiperPosition(1);
   } else {
-    return;
+    return false;
   }
 
   event.preventDefault();
-});
+  return true;
+}
 
-gameActionButton.addEventListener("click", () => {
+function performGameAction() {
   if (gameState.current === GAME_STATES.MENU) {
     transitionGameState(GAME_STATES.PLAYING);
   } else if (gameState.current === GAME_STATES.PLAYING) {
@@ -856,6 +857,40 @@ gameActionButton.addEventListener("click", () => {
     gameState.motors.right = false;
     setWiperPosition(0.35);
     transitionGameState(GAME_STATES.MENU);
+  }
+}
+
+gameActionButton.addEventListener("click", performGameAction);
+
+document.addEventListener("keydown", (event) => {
+  const target = event.target;
+  if (
+    target instanceof HTMLElement
+    && (target.isContentEditable || target.closest("input, textarea, select"))
+  ) {
+    return;
+  }
+
+  if (moveWiperWithKeyboard(event)) {
+    return;
+  }
+
+  if (event.key === "Escape" && (
+    gameState.current === GAME_STATES.PLAYING
+    || gameState.current === GAME_STATES.PAUSED
+  )) {
+    performGameAction();
+    event.preventDefault();
+    return;
+  }
+
+  if (
+    (event.key === "Enter" || event.key === " ")
+    && !(target instanceof HTMLElement && target.closest("button"))
+    && [GAME_STATES.MENU, GAME_STATES.PLAYING, GAME_STATES.PAUSED].includes(gameState.current)
+  ) {
+    performGameAction();
+    event.preventDefault();
   }
 });
 

@@ -24,8 +24,9 @@ is a simple reef tutorial with a 6 V / 6 V target, ±1 V tolerance, and a
 two-second calibration hold. Level 2 targets 4 V / 8 V, with ±0.25 V tolerance
 and a three-second hold. Progress resets if either reading drifts out of range.
 Both motor indicators activate and their rotors spin when calibration
-completes. Move the wiper by dragging it or focusing the circuit and using
-Left/Right or A/D; hold Shift for larger keyboard steps. The 12 V supply is
-divided live between the motors. A single animation loop updates and renders
-the scene, with menu, playing, paused, level-complete, and win states
-centralized in the game state.
+completes. Move the wiper by dragging it or using Left/Right, A/D, or Home/End;
+keyboard movement works without focusing a separate control. Hold Shift for
+larger steps. Escape pauses or resumes play, and Enter/Space activate the
+focused game button. The 12 V supply is divided live between the motors. A
+single animation loop updates and renders the scene, with menu, playing,
+paused, level-complete, and win states centralized in the game state.
