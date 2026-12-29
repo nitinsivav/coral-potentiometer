@@ -25,17 +25,43 @@ const POTENTIOMETER = Object.freeze({
 const wiperInput = document.querySelector("#wiper-position");
 const wiperReadout = document.querySelector("#wiper-readout");
 const supplyVoltageOutput = document.querySelector("#hud-supply-voltage");
+const levelOutput = document.querySelector("#hud-level");
+const targetSplitOutput = document.querySelector("#hud-target-split");
+const toleranceOutput = document.querySelector("#hud-tolerance");
 const leftVoltageOutput = document.querySelector("#hud-actual-left");
 const rightVoltageOutput = document.querySelector("#hud-actual-right");
+const leftProgress = document.querySelector("#left-progress");
+const rightProgress = document.querySelector("#right-progress");
+const leftProgressValue = document.querySelector("#left-progress-value");
+const rightProgressValue = document.querySelector("#right-progress-value");
+const leftProgressState = document.querySelector("#left-progress-state");
+const rightProgressState = document.querySelector("#right-progress-state");
+const holdProgress = document.querySelector("#hold-progress");
+const holdProgressValue = document.querySelector("#hold-progress-value");
+const calibrationFeedback = document.querySelector("#calibration-feedback");
+const gameActionButton = document.querySelector("#game-action");
 
 if (
   !(wiperInput instanceof HTMLInputElement)
   || !(wiperReadout instanceof HTMLElement)
   || !(supplyVoltageOutput instanceof HTMLElement)
+  || !(levelOutput instanceof HTMLElement)
+  || !(targetSplitOutput instanceof HTMLElement)
+  || !(toleranceOutput instanceof HTMLElement)
   || !(leftVoltageOutput instanceof HTMLElement)
   || !(rightVoltageOutput instanceof HTMLElement)
+  || !(leftProgress instanceof HTMLProgressElement)
+  || !(rightProgress instanceof HTMLProgressElement)
+  || !(leftProgressValue instanceof HTMLElement)
+  || !(rightProgressValue instanceof HTMLElement)
+  || !(leftProgressState instanceof HTMLElement)
+  || !(rightProgressState instanceof HTMLElement)
+  || !(holdProgress instanceof HTMLProgressElement)
+  || !(holdProgressValue instanceof HTMLElement)
+  || !(calibrationFeedback instanceof HTMLElement)
+  || !(gameActionButton instanceof HTMLButtonElement)
 ) {
-  throw new Error("The wiper control or voltage readouts were not found.");
+  throw new Error("One or more calibration controls or readouts were not found.");
 }
 
 const GAME_STATES = Object.freeze({
@@ -46,6 +72,15 @@ const GAME_STATES = Object.freeze({
   WIN: "win",
 });
 
+const CALIBRATION = Object.freeze({
+  tolerance: 0.25,
+  holdDuration: 3,
+  levels: {
+    1: { leftTarget: 6, rightTarget: 6 },
+    2: { leftTarget: 4, rightTarget: 8 },
+  },
+});
+
 const gameState = {
   current: GAME_STATES.MENU,
   previous: null,
@@ -53,9 +88,132 @@ const gameState = {
   timeInState: 0,
   elapsedPlayTime: 0,
   reefTime: 0,
-  wiperPosition: 0.5,
+  wiperPosition: 0.25,
   supplyVoltage: 12,
+  calibrationHoldSeconds: 0,
 };
+
+function getTargetSplit() {
+  const targets = CALIBRATION.levels[gameState.level];
+  if (!targets) {
+    throw new Error(`No calibration targets configured for level ${gameState.level}.`);
+  }
+
+  return targets;
+}
+
+function getActualVoltages() {
+  return {
+    left: gameState.supplyVoltage * gameState.wiperPosition,
+    right: gameState.supplyVoltage * (1 - gameState.wiperPosition),
+  };
+}
+
+function getToleranceStatus() {
+  const targets = getTargetSplit();
+  const actual = getActualVoltages();
+
+  return {
+    left: Math.abs(actual.left - targets.leftTarget) <= CALIBRATION.tolerance,
+    right: Math.abs(actual.right - targets.rightTarget) <= CALIBRATION.tolerance,
+  };
+}
+
+function updateVoltageReadouts() {
+  const targets = getTargetSplit();
+  const actual = getActualVoltages();
+  levelOutput.textContent = String(gameState.level);
+  supplyVoltageOutput.textContent = `${gameState.supplyVoltage.toFixed(2)} V`;
+  targetSplitOutput.textContent =
+    `${targets.leftTarget.toFixed(2)} V / ${targets.rightTarget.toFixed(2)} V`;
+  toleranceOutput.textContent = `±${CALIBRATION.tolerance.toFixed(2)} V`;
+  leftVoltageOutput.textContent = `${actual.left.toFixed(2)} V`;
+  rightVoltageOutput.textContent = `${actual.right.toFixed(2)} V`;
+}
+
+function setProgress(progressElement, valueElement, progressStateElement, value, inRange) {
+  const percent = Math.round(value);
+  progressElement.value = percent;
+  progressElement.setAttribute("value", String(percent));
+  progressElement.setAttribute("aria-valuetext", `${percent} percent`);
+  valueElement.textContent = `${percent}%`;
+  progressStateElement.textContent = inRange ? "In range" : "Adjust";
+}
+
+function updateCalibrationDisplay() {
+  const status = getToleranceStatus();
+  const bothInRange = status.left && status.right;
+  const progress = bothInRange
+    ? (gameState.calibrationHoldSeconds / CALIBRATION.holdDuration) * 100
+    : 0;
+  const holdSeconds = bothInRange ? gameState.calibrationHoldSeconds : 0;
+  const holdPercent = Math.round(progress);
+  setProgress(leftProgress, leftProgressValue, leftProgressState, progress, status.left);
+  setProgress(rightProgress, rightProgressValue, rightProgressState, progress, status.right);
+  holdProgress.value = holdPercent;
+  holdProgress.setAttribute("value", String(holdPercent));
+  holdProgress.setAttribute("aria-valuetext", `${holdPercent} percent`);
+  holdProgressValue.textContent =
+    `${holdSeconds.toFixed(1)} / ${CALIBRATION.holdDuration.toFixed(1)} sec`;
+
+  if (gameState.current === GAME_STATES.MENU) {
+    calibrationFeedback.textContent =
+      "Start when ready. Progress resets if either reading leaves tolerance.";
+  } else if (gameState.current === GAME_STATES.PAUSED) {
+    calibrationFeedback.textContent = "Calibration paused. Resume when you are ready.";
+  } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
+    calibrationFeedback.textContent = "Both motors calibrated. Continue to the next level.";
+  } else if (gameState.current === GAME_STATES.WIN) {
+    calibrationFeedback.textContent = "Both levels calibrated. Calibration complete!";
+  } else if (bothInRange) {
+    calibrationFeedback.textContent = "Both readings are in range. Keep the wiper steady.";
+  } else if (status.left && !status.right) {
+    calibrationFeedback.textContent = "Left motor is in range. Adjust the right motor.";
+  } else if (!status.left && status.right) {
+    calibrationFeedback.textContent = "Right motor is in range. Adjust the left motor.";
+  } else {
+    calibrationFeedback.textContent = "Adjust the wiper until both motors are within tolerance.";
+  }
+}
+
+function updateCalibration(deltaSeconds) {
+  const status = getToleranceStatus();
+
+  if (status.left && status.right) {
+    gameState.calibrationHoldSeconds = Math.min(
+      CALIBRATION.holdDuration,
+      gameState.calibrationHoldSeconds + deltaSeconds,
+    );
+  } else {
+    gameState.calibrationHoldSeconds = 0;
+  }
+
+  updateCalibrationDisplay();
+
+  if (gameState.calibrationHoldSeconds < CALIBRATION.holdDuration) {
+    return;
+  }
+
+  transitionGameState(
+    gameState.level === Object.keys(CALIBRATION.levels).length
+      ? GAME_STATES.WIN
+      : GAME_STATES.LEVEL_COMPLETE,
+  );
+}
+
+function updateGameActionButton() {
+  if (gameState.current === GAME_STATES.MENU) {
+    gameActionButton.textContent = "Start calibration";
+  } else if (gameState.current === GAME_STATES.PLAYING) {
+    gameActionButton.textContent = "Pause calibration";
+  } else if (gameState.current === GAME_STATES.PAUSED) {
+    gameActionButton.textContent = "Resume calibration";
+  } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
+    gameActionButton.textContent = "Start Level 2";
+  } else {
+    gameActionButton.textContent = "Play again";
+  }
+}
 
 function transitionGameState(nextState) {
   if (!Object.values(GAME_STATES).includes(nextState)) {
@@ -69,6 +227,8 @@ function transitionGameState(nextState) {
   gameState.previous = gameState.current;
   gameState.current = nextState;
   gameState.timeInState = 0;
+  updateGameActionButton();
+  updateCalibrationDisplay();
 }
 
 function setWiperPosition(position) {
@@ -77,12 +237,8 @@ function setWiperPosition(position) {
   gameState.wiperPosition = percentage / 100;
   wiperInput.value = String(percentage);
   wiperReadout.textContent = `${percentage}%`;
-
-  const leftVoltage = gameState.supplyVoltage * gameState.wiperPosition;
-  const rightVoltage = gameState.supplyVoltage * (1 - gameState.wiperPosition);
-  supplyVoltageOutput.textContent = `${gameState.supplyVoltage.toFixed(2)} V`;
-  leftVoltageOutput.textContent = `${leftVoltage.toFixed(2)} V`;
-  rightVoltageOutput.textContent = `${rightVoltage.toFixed(2)} V`;
+  updateVoltageReadouts();
+  updateCalibrationDisplay();
 }
 
 function drawWire(points, color, glow) {
@@ -517,6 +673,7 @@ function updateGame(deltaSeconds) {
 
   if (gameState.current === GAME_STATES.PLAYING) {
     gameState.elapsedPlayTime += deltaSeconds;
+    updateCalibration(deltaSeconds);
   }
 }
 
@@ -586,7 +743,29 @@ wiperInput.addEventListener("input", () => {
   setWiperPosition(Number(wiperInput.value) / 100);
 });
 
+gameActionButton.addEventListener("click", () => {
+  if (gameState.current === GAME_STATES.MENU) {
+    transitionGameState(GAME_STATES.PLAYING);
+  } else if (gameState.current === GAME_STATES.PLAYING) {
+    transitionGameState(GAME_STATES.PAUSED);
+  } else if (gameState.current === GAME_STATES.PAUSED) {
+    transitionGameState(GAME_STATES.PLAYING);
+  } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
+    gameState.level += 1;
+    gameState.calibrationHoldSeconds = 0;
+    setWiperPosition(0.25);
+    transitionGameState(GAME_STATES.PLAYING);
+  } else if (gameState.current === GAME_STATES.WIN) {
+    gameState.level = 1;
+    gameState.calibrationHoldSeconds = 0;
+    setWiperPosition(0.25);
+    transitionGameState(GAME_STATES.MENU);
+  }
+});
+
 setWiperPosition(Number(wiperInput.value) / 100);
+updateGameActionButton();
+updateCalibrationDisplay();
 
 function gameLoop(timestamp) {
   const deltaSeconds = previousFrameTime === null

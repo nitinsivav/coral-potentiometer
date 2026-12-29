@@ -189,8 +189,96 @@ canvas {
 }
 
 .progress-panel,
+.calibration-panel,
 .tide-panel {
   margin-top: 20px;
+}
+
+.calibration-panel {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-subtle);
+}
+
+.calibration-panel h3 {
+  margin: 0;
+  color: #2b3935;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.calibration-panel p {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.calibration-panel #calibration-feedback {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hold-progress-item {
+  margin-top: 12px;
+}
+
+.hold-progress-item label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  color: #34423e;
+  font-size: 0.8rem;
+}
+
+.hold-progress-item progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #e6ece8;
+}
+
+.hold-progress-item progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: #e6ece8;
+}
+
+.hold-progress-item progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.hold-progress-item progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.calibration-panel button {
+  min-height: 40px;
+  margin-top: 12px;
+  padding: 8px 13px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.calibration-panel button:hover {
+  background: #205e55;
+}
+
+.calibration-panel button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .progress-item {
@@ -204,6 +292,13 @@ canvas {
   margin-bottom: 7px;
   color: #34423e;
   font-size: 0.85rem;
+}
+
+.progress-meta {
+  display: inline-flex;
+  gap: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-item progress {

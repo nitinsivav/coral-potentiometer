@@ -44,7 +44,7 @@
               min="0"
               max="100"
               step="1"
-              value="50"
+              value="25"
               aria-describedby="wiper-help"
             >
             <p id="wiper-help">
@@ -70,7 +70,11 @@
             </div>
             <div class="status-card">
               <dt>Target split</dt>
-              <dd><output id="hud-target-split">— / —</output></dd>
+              <dd><output id="hud-target-split">6.00 V / 6.00 V</output></dd>
+            </div>
+            <div class="status-card">
+              <dt>Tolerance</dt>
+              <dd><output id="hud-tolerance">±0.25 V</output></dd>
             </div>
             <div class="status-card">
               <dt>Actual left</dt>
@@ -82,15 +86,46 @@
             </div>
           </dl>
 
+          <section class="calibration-panel" aria-labelledby="calibration-heading">
+            <h3 id="calibration-heading">Calibration process</h3>
+            <p id="calibration-instructions">
+              Bring both motors within tolerance and hold their readings steady for 3 seconds.
+            </p>
+            <p id="calibration-feedback" role="status" aria-live="polite">
+              Start when ready. Calibration progress resets if either reading leaves tolerance.
+            </p>
+            <div class="hold-progress-item">
+              <label for="hold-progress">
+                Steady hold
+                <span id="hold-progress-value">0.0 / 3.0 sec</span>
+              </label>
+              <progress
+                id="hold-progress"
+                aria-label="Steady calibration hold progress"
+                aria-valuetext="0 percent"
+                max="100"
+                value="0"
+              >
+                0%
+              </progress>
+            </div>
+            <button id="game-action" type="button">Start calibration</button>
+          </section>
+
           <section class="progress-panel" aria-labelledby="progress-heading">
             <h3 id="progress-heading">Calibration progress</h3>
             <div class="progress-item">
               <label id="left-progress-label" for="left-progress">
-                Left motor <span id="left-progress-value">0%</span>
+                Left motor
+                <span class="progress-meta">
+                  <span id="left-progress-state">Adjust</span>
+                  <span id="left-progress-value">0%</span>
+                </span>
               </label>
               <progress
                 id="left-progress"
                 aria-labelledby="left-progress-label"
+                aria-valuetext="0 percent"
                 max="100"
                 value="0"
               >
@@ -99,11 +134,16 @@
             </div>
             <div class="progress-item">
               <label id="right-progress-label" for="right-progress">
-                Right motor <span id="right-progress-value">0%</span>
+                Right motor
+                <span class="progress-meta">
+                  <span id="right-progress-state">Adjust</span>
+                  <span id="right-progress-value">0%</span>
+                </span>
               </label>
               <progress
                 id="right-progress"
                 aria-labelledby="right-progress-label"
+                aria-valuetext="0 percent"
                 max="100"
                 value="0"
               >
