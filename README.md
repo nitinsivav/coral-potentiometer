@@ -33,7 +33,9 @@ drifts out of range. Both motor indicators activate and their rotors spin when
 calibration completes.
 Move the wiper by dragging it or using Left/Right, A/D,
 or Home/End; keyboard movement works without focusing a separate control. Hold
-Shift for larger steps. Escape pauses or resumes play, and Enter/Space activate
-the focused game button. The 12 V supply is divided live between the motors. A
-single animation loop updates and renders the scene, with menu, playing,
-paused, level-complete, and win states centralized in the game state.
+Shift for larger steps. The short Level 1 tutorial and game controls appear below
+the canvas. Pause/resume and restart controls are also below the canvas; Escape
+pauses or resumes play, and Enter/Space activate the focused button. The 12 V
+supply is divided live between the motors. A single animation loop updates and
+renders the scene, with menu, playing, paused, level-complete, and win states
+centralized in the game state.

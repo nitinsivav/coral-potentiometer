@@ -75,7 +75,6 @@
                 0%
               </progress>
             </div>
-            <button id="game-action" type="button">Start calibration</button>
           </section>
 
           <section class="progress-panel" aria-labelledby="progress-heading">
@@ -155,17 +154,45 @@
               A/D anywhere on the page to move the wiper.
             </canvas>
           </div>
+          <div class="game-controls" role="group" aria-label="Game controls">
+            <button id="game-action" type="button">Start game</button>
+            <button id="pause-game" type="button" hidden>Pause</button>
+            <button id="resume-game" type="button" hidden>Resume</button>
+            <button id="restart-game" class="button-secondary" type="button">
+              Restart game
+            </button>
+          </div>
           <div class="wiper-control">
             <p class="wiper-position">
               Wiper position
               <output id="wiper-readout">35%</output>
             </p>
             <p id="wiper-help">
-              Use Left/Right, A/D, or Home/End to move the wiper anywhere on the page;
-              hold Shift for larger steps. Press Escape to pause or resume.
-              The Start/Pause button works with Enter or Space.
+              Drag the wiper with a mouse or touch. Use Left/Right or A/D to adjust;
+              Home/End moves to either end, and Shift makes larger steps. Press
+              Escape or use the Pause/Resume buttons below. Restart game returns
+              to Level 1.
             </p>
           </div>
+          <section class="voltage-guide game-instructions" aria-labelledby="instructions-heading">
+            <h2 id="instructions-heading">Instructions and controls</h2>
+            <p>
+              Match both live motor readings to the target split, then hold
+              steady until the calibration bar fills.
+            </p>
+            <div id="level-one-tutorial">
+              <h3>Level 1 quick tutorial</h3>
+              <ol>
+                <li>Move the wiper to about 60% for a 7.2 V / 4.8 V split.</li>
+                <li>Keep both readings within ±0.50 V for three seconds.</li>
+                <li>Both motors start when calibration completes. No barriers in Level 1.</li>
+              </ol>
+            </div>
+            <p id="level-two-instructions" hidden>
+              Level 2: watch the tide phase and reversal countdown above. Ebb and
+              flood alternate every eight seconds, and barriers move with the current.
+            </p>
+          </section>
           <section class="voltage-guide" aria-labelledby="voltage-guide-heading">
             <h2 id="voltage-guide-heading">How voltage splits</h2>
             <p>

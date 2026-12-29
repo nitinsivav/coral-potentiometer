@@ -53,6 +53,11 @@ const holdProgressValue = document.querySelector("#hold-progress-value");
 const calibrationInstructions = document.querySelector("#calibration-instructions");
 const calibrationFeedback = document.querySelector("#calibration-feedback");
 const gameActionButton = document.querySelector("#game-action");
+const pauseGameButton = document.querySelector("#pause-game");
+const resumeGameButton = document.querySelector("#resume-game");
+const restartGameButton = document.querySelector("#restart-game");
+const levelOneTutorial = document.querySelector("#level-one-tutorial");
+const levelTwoInstructions = document.querySelector("#level-two-instructions");
 const tidePanel = document.querySelector("#tide-status");
 const tidePhaseOutput = document.querySelector("#tide-phase");
 const tideTimeToReversalOutput = document.querySelector("#tide-time-to-reversal");
@@ -76,6 +81,11 @@ if (
   || !(calibrationInstructions instanceof HTMLElement)
   || !(calibrationFeedback instanceof HTMLElement)
   || !(gameActionButton instanceof HTMLButtonElement)
+  || !(pauseGameButton instanceof HTMLButtonElement)
+  || !(resumeGameButton instanceof HTMLButtonElement)
+  || !(restartGameButton instanceof HTMLButtonElement)
+  || !(levelOneTutorial instanceof HTMLElement)
+  || !(levelTwoInstructions instanceof HTMLElement)
   || !(tidePanel instanceof HTMLElement)
   || !(tidePhaseOutput instanceof HTMLElement)
   || !(tideTimeToReversalOutput instanceof HTMLElement)
@@ -263,6 +273,8 @@ function setProgress(progressElement, valueElement, progressStateElement, value,
 
 function updateCalibrationDisplay() {
   const rules = getCalibrationRules();
+  levelOneTutorial.hidden = gameState.level !== 1;
+  levelTwoInstructions.hidden = gameState.level !== 2;
   calibrationInstructions.textContent =
     `Bring both motors within ±${rules.tolerance.toFixed(2)} V and hold steady for `
     + `${rules.holdDuration} seconds to start them.`
@@ -342,16 +354,19 @@ function updateCalibration(deltaSeconds) {
 
 function updateGameActionButton() {
   if (gameState.current === GAME_STATES.MENU) {
-    gameActionButton.textContent = "Start calibration";
-  } else if (gameState.current === GAME_STATES.PLAYING) {
-    gameActionButton.textContent = "Pause calibration";
-  } else if (gameState.current === GAME_STATES.PAUSED) {
-    gameActionButton.textContent = "Resume calibration";
+    gameActionButton.textContent = "Start game";
   } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
-    gameActionButton.textContent = "Start Level 2";
-  } else {
+    gameActionButton.textContent = "Continue to Level 2";
+  } else if (gameState.current === GAME_STATES.WIN) {
     gameActionButton.textContent = "Play again";
   }
+
+  gameActionButton.hidden = [
+    GAME_STATES.PLAYING,
+    GAME_STATES.PAUSED,
+  ].includes(gameState.current);
+  pauseGameButton.hidden = gameState.current !== GAME_STATES.PLAYING;
+  resumeGameButton.hidden = gameState.current !== GAME_STATES.PAUSED;
 }
 
 function transitionGameState(nextState) {
@@ -378,6 +393,30 @@ function setWiperPosition(position) {
   wiperReadout.textContent = `${percentage}%`;
   updateVoltageReadouts();
   updateCalibrationDisplay();
+}
+
+function restartGame() {
+  gameState.level = 1;
+  gameState.timeInState = 0;
+  gameState.elapsedPlayTime = 0;
+  gameState.reefTime = 0;
+  gameState.calibrationHoldSeconds = 0;
+  gameState.barrierTime = 0;
+  gameState.barrierCollision = false;
+  gameState.barrierPositions = CALCIFYING_BARRIER.movers.map(({ startX }) => startX);
+  gameState.motors.left = false;
+  gameState.motors.right = false;
+  previousFrameTime = null;
+  setWiperPosition(0.35);
+
+  if (gameState.current !== GAME_STATES.MENU) {
+    transitionGameState(GAME_STATES.MENU);
+    return;
+  }
+
+  updateGameActionButton();
+  updateCalibrationDisplay();
+  updateTideReadouts();
 }
 
 function drawWire(points, color, glow) {
@@ -1106,19 +1145,20 @@ function performGameAction() {
     setWiperPosition(0.25);
     transitionGameState(GAME_STATES.PLAYING);
   } else if (gameState.current === GAME_STATES.WIN) {
-    gameState.level = 1;
-    gameState.calibrationHoldSeconds = 0;
-    gameState.barrierTime = 0;
-    gameState.barrierCollision = false;
-    gameState.barrierPositions = CALCIFYING_BARRIER.movers.map(({ startX }) => startX);
-    gameState.motors.left = false;
-    gameState.motors.right = false;
-    setWiperPosition(0.35);
-    transitionGameState(GAME_STATES.MENU);
+    restartGame();
   }
 }
 
 gameActionButton.addEventListener("click", performGameAction);
+pauseGameButton.addEventListener("click", () => {
+  transitionGameState(GAME_STATES.PAUSED);
+  resumeGameButton.focus();
+});
+resumeGameButton.addEventListener("click", () => {
+  transitionGameState(GAME_STATES.PLAYING);
+  pauseGameButton.focus();
+});
+restartGameButton.addEventListener("click", restartGame);
 
 document.addEventListener("keydown", (event) => {
   const target = event.target;

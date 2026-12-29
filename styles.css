@@ -15,6 +15,18 @@
   --focus: #1d645a;
 }
 
+.game-instructions ol {
+  margin: 8px 0 0;
+  padding-left: 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.game-instructions li + li {
+  margin-top: 3px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -142,6 +154,13 @@ canvas:focus-visible {
   margin: 0;
   color: #2b3935;
   font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.game-instructions h3 {
+  margin: 14px 0 0;
+  color: #2b3935;
+  font-size: 0.88rem;
   font-weight: 650;
 }
 
@@ -293,25 +312,44 @@ canvas:focus-visible {
   background: var(--accent);
 }
 
-.calibration-panel button {
+.game-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.game-controls button {
   min-height: 40px;
-  margin-top: 12px;
   padding: 8px 13px;
   border: 1px solid var(--accent);
   border-radius: 5px;
-  background: var(--accent);
-  color: #fff;
   font: inherit;
   font-size: 0.85rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-.calibration-panel button:hover {
+.game-controls button:not(.button-secondary) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.game-controls button:not(.button-secondary):hover {
   background: #205e55;
 }
 
-.calibration-panel button:focus-visible {
+.game-controls .button-secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: #34423e;
+}
+
+.game-controls .button-secondary:hover {
+  background: var(--surface-subtle);
+}
+
+.game-controls button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
