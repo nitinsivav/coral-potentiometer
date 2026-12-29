@@ -16,6 +16,213 @@ if (!context) {
   throw new Error("A 2D canvas context could not be created.");
 }
 
+const POTENTIOMETER = Object.freeze({
+  trackStart: 280,
+  trackEnd: 680,
+  trackY: 211,
+});
+
+const wiperInput = document.querySelector("#wiper-position");
+const wiperReadout = document.querySelector("#wiper-readout");
+
+if (!(wiperInput instanceof HTMLInputElement) || !(wiperReadout instanceof HTMLElement)) {
+  throw new Error("The accessible wiper position control was not found.");
+}
+
+const GAME_STATES = Object.freeze({
+  MENU: "menu",
+  PLAYING: "playing",
+  PAUSED: "paused",
+  LEVEL_COMPLETE: "levelComplete",
+  WIN: "win",
+});
+
+const gameState = {
+  current: GAME_STATES.MENU,
+  previous: null,
+  level: 1,
+  timeInState: 0,
+  elapsedPlayTime: 0,
+  reefTime: 0,
+  wiperPosition: 0.5,
+};
+
+function transitionGameState(nextState) {
+  if (!Object.values(GAME_STATES).includes(nextState)) {
+    throw new Error(`Unknown game state: ${nextState}`);
+  }
+
+  if (gameState.current === nextState) {
+    return;
+  }
+
+  gameState.previous = gameState.current;
+  gameState.current = nextState;
+  gameState.timeInState = 0;
+}
+
+function setWiperPosition(position) {
+  gameState.wiperPosition = Math.max(0, Math.min(1, position));
+  const percentage = Math.round(gameState.wiperPosition * 100);
+  wiperInput.value = String(percentage);
+  wiperReadout.textContent = `${percentage}%`;
+}
+
+function drawWire(points, color, glow) {
+  context.save();
+  context.strokeStyle = color;
+  context.lineWidth = 3;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.shadowColor = glow;
+  context.shadowBlur = 10;
+  context.beginPath();
+  context.moveTo(points[0][0], points[0][1]);
+
+  for (const [x, y] of points.slice(1)) {
+    context.lineTo(x, y);
+  }
+
+  context.stroke();
+  context.restore();
+}
+
+function drawMotor(x, y, label, color, glow) {
+  context.save();
+  context.shadowColor = glow;
+  context.shadowBlur = 16;
+  context.fillStyle = "#092331";
+  context.strokeStyle = color;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(x, y, 34, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.shadowBlur = 0;
+  context.strokeStyle = "rgba(214, 255, 246, 0.82)";
+  context.lineWidth = 2;
+  context.lineCap = "round";
+
+  for (let index = 0; index < 3; index += 1) {
+    const angle = (index * Math.PI * 2) / 3 - Math.PI / 2;
+    context.beginPath();
+    context.moveTo(x + Math.cos(angle) * 8, y + Math.sin(angle) * 8);
+    context.lineTo(x + Math.cos(angle) * 23, y + Math.sin(angle) * 23);
+    context.stroke();
+  }
+
+  context.fillStyle = color;
+  context.beginPath();
+  context.arc(x, y, 7, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#e0fff6";
+  context.font = "bold 11px 'Courier New', monospace";
+  context.textAlign = "center";
+  context.fillText(label, x, y + 54);
+  context.restore();
+}
+
+function drawPotentiometerAndMotors() {
+  const panel = context.createLinearGradient(0, 120, 0, 452);
+  panel.addColorStop(0, "rgba(4, 25, 39, 0.94)");
+  panel.addColorStop(1, "rgba(5, 28, 38, 0.9)");
+  context.fillStyle = panel;
+  context.strokeStyle = "rgba(107, 255, 219, 0.65)";
+  context.lineWidth = 2;
+  context.shadowColor = "rgba(46, 255, 211, 0.3)";
+  context.shadowBlur = 18;
+  context.fillRect(145, 118, 670, 332);
+  context.shadowBlur = 0;
+  context.strokeRect(145, 118, 670, 332);
+
+  context.fillStyle = "#9effe9";
+  context.font = "bold 14px 'Courier New', monospace";
+  context.textAlign = "center";
+  context.fillText("TWO-NODE POTENTIOMETER  /  VOLTAGE DIVIDER", 480, 148);
+
+  drawWire([[250, POTENTIOMETER.trackY], [250, 294], [390, 294], [390, 320]], "#48dfc1", "#30ffe0");
+  drawWire([[710, POTENTIOMETER.trackY], [710, 294], [570, 294], [570, 320]], "#c08bff", "#9d64ff");
+
+  const wiperX = POTENTIOMETER.trackStart
+    + (POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart) * gameState.wiperPosition;
+  drawWire(
+    [[wiperX, POTENTIOMETER.trackY], [wiperX, 270], [480, 270], [480, 410]],
+    "#ffd875",
+    "#ffbc42",
+  );
+  drawWire([[390, 410], [570, 410]], "#ffd875", "#ffbc42");
+  drawWire([[390, 388], [390, 410]], "#48dfc1", "#30ffe0");
+  drawWire([[570, 388], [570, 410]], "#c08bff", "#9d64ff");
+
+  context.save();
+  context.strokeStyle = "#a7ffeb";
+  context.lineWidth = 4;
+  context.lineCap = "round";
+  context.shadowColor = "#48ffe1";
+  context.shadowBlur = 14;
+  context.beginPath();
+  context.moveTo(260, POTENTIOMETER.trackY);
+  context.lineTo(POTENTIOMETER.trackStart, POTENTIOMETER.trackY);
+
+  const trackSteps = 20;
+  const trackWidth = POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart;
+  for (let index = 1; index <= trackSteps; index += 1) {
+    const x = POTENTIOMETER.trackStart + (trackWidth * index) / trackSteps;
+    const y = POTENTIOMETER.trackY + (index === trackSteps ? 0 : index % 2 === 0 ? -8 : 8);
+    context.lineTo(x, y);
+  }
+
+  context.lineTo(700, POTENTIOMETER.trackY);
+  context.stroke();
+  context.restore();
+
+  for (const [x, label, color, glow] of [
+    [250, "NODE A", "#48dfc1", "#30ffe0"],
+    [710, "NODE B", "#c08bff", "#9d64ff"],
+  ]) {
+    context.save();
+    context.fillStyle = "#092331";
+    context.strokeStyle = color;
+    context.lineWidth = 3;
+    context.shadowColor = glow;
+    context.shadowBlur = 12;
+    context.beginPath();
+    context.arc(x, POTENTIOMETER.trackY, 8, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.shadowBlur = 0;
+    context.fillStyle = "#d9fff5";
+    context.font = "bold 10px 'Courier New', monospace";
+    context.textAlign = "center";
+    context.fillText(label, x, 187);
+    context.restore();
+  }
+
+  context.save();
+  context.fillStyle = "#ffd875";
+  context.strokeStyle = "#fff3c4";
+  context.lineWidth = 2;
+  context.shadowColor = "#ffbc42";
+  context.shadowBlur = 15;
+  context.beginPath();
+  context.moveTo(wiperX, 197);
+  context.lineTo(wiperX - 10, 181);
+  context.lineTo(wiperX + 10, 181);
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.beginPath();
+  context.arc(wiperX, 170, 11, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+  context.restore();
+
+  drawMotor(390, 354, "LEFT MOTOR", "#48dfc1", "#30ffe0");
+  drawMotor(570, 354, "RIGHT MOTOR", "#c08bff", "#9d64ff");
+}
+
 function drawLightBeam(topX, topWidth, bottomX, bottomWidth) {
   const beam = context.createLinearGradient(topX, 0, bottomX, 460);
   beam.addColorStop(0, "rgba(110, 255, 230, 0.13)");
@@ -188,10 +395,10 @@ function drawSeafloor() {
   }
 }
 
-function drawParticles() {
+function drawParticles(timeSeconds) {
   for (let index = 0; index < 52; index += 1) {
-    const x = (index * 173 + 47) % LOGICAL_WIDTH;
-    const y = (index * 97 + 31) % 440;
+    const x = (index * 173 + 47 + Math.sin(timeSeconds * 0.3 + index) * 4) % LOGICAL_WIDTH;
+    const y = (index * 97 + 31 + Math.sin(timeSeconds * 0.45 + index * 0.7) * 6) % 440;
     const radius = index % 7 === 0 ? 2 : 1;
     const alpha = index % 3 === 0 ? 0.6 : 0.28;
 
@@ -202,7 +409,7 @@ function drawParticles() {
   }
 }
 
-function drawReef() {
+function drawReef(timeSeconds) {
   const water = context.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
   water.addColorStop(0, "#06314a");
   water.addColorStop(0.55, "#075064");
@@ -262,17 +469,117 @@ function drawReef() {
   context.shadowBlur = 8;
 
   for (const [x, y, radius] of bubbles) {
+    const floatingY = 250 + ((y - 250 - timeSeconds * 15 - radius * 9) % 150 + 150) % 150;
+
     context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.arc(x, floatingY, radius, 0, Math.PI * 2);
     context.stroke();
     context.fillStyle = "rgba(190, 255, 245, 0.18)";
     context.beginPath();
-    context.arc(x - radius * 0.32, y - radius * 0.32, radius * 0.24, 0, Math.PI * 2);
+    context.arc(
+      x - radius * 0.32,
+      floatingY - radius * 0.32,
+      radius * 0.24,
+      0,
+      Math.PI * 2,
+    );
     context.fill();
   }
 
   context.restore();
-  drawParticles();
+  drawParticles(timeSeconds);
 }
 
-drawReef();
+let previousFrameTime = null;
+
+function updateGame(deltaSeconds) {
+  if (gameState.current !== GAME_STATES.PAUSED) {
+    gameState.timeInState += deltaSeconds;
+    gameState.reefTime += deltaSeconds;
+  }
+
+  if (gameState.current === GAME_STATES.PLAYING) {
+    gameState.elapsedPlayTime += deltaSeconds;
+  }
+}
+
+function renderGame() {
+  drawReef(gameState.reefTime);
+  drawPotentiometerAndMotors();
+}
+
+function getCanvasPosition(event) {
+  const bounds = canvas.getBoundingClientRect();
+
+  return {
+    x: ((event.clientX - bounds.left) / bounds.width) * LOGICAL_WIDTH,
+    y: ((event.clientY - bounds.top) / bounds.height) * LOGICAL_HEIGHT,
+  };
+}
+
+function isNearPotentiometer(position) {
+  return position.x >= POTENTIOMETER.trackStart - 40
+    && position.x <= POTENTIOMETER.trackEnd + 40
+    && position.y >= 150
+    && position.y <= 240;
+}
+
+let activePointerId = null;
+
+canvas.addEventListener("pointerdown", (event) => {
+  const position = getCanvasPosition(event);
+  if (!isNearPotentiometer(position)) {
+    return;
+  }
+
+  activePointerId = event.pointerId;
+  canvas.setPointerCapture(event.pointerId);
+  setWiperPosition(
+    (position.x - POTENTIOMETER.trackStart)
+      / (POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart),
+  );
+  event.preventDefault();
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  const position = getCanvasPosition(event);
+
+  if (activePointerId === event.pointerId) {
+    setWiperPosition(
+      (position.x - POTENTIOMETER.trackStart)
+        / (POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart),
+    );
+    return;
+  }
+
+  canvas.style.cursor = isNearPotentiometer(position) ? "ew-resize" : "default";
+});
+
+function stopWiperDrag(event) {
+  if (activePointerId !== event.pointerId) {
+    return;
+  }
+
+  activePointerId = null;
+}
+
+canvas.addEventListener("pointerup", stopWiperDrag);
+canvas.addEventListener("pointercancel", stopWiperDrag);
+wiperInput.addEventListener("input", () => {
+  setWiperPosition(Number(wiperInput.value) / 100);
+});
+
+setWiperPosition(Number(wiperInput.value) / 100);
+
+function gameLoop(timestamp) {
+  const deltaSeconds = previousFrameTime === null
+    ? 0
+    : Math.min((timestamp - previousFrameTime) / 1000, 0.05);
+  previousFrameTime = timestamp;
+
+  updateGame(deltaSeconds);
+  renderGame();
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);

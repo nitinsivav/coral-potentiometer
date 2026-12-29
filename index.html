@@ -26,11 +26,30 @@
               id="game-canvas"
               width="960"
               height="540"
-              aria-label="Glowing underwater reef illustration."
+              aria-label="Underwater reef and potentiometer circuit illustration."
+              aria-describedby="wiper-help"
             >
-              Your browser does not support the HTML canvas. A glowing
-              underwater reef illustration is shown here.
+              Your browser does not support the HTML canvas. Use the wiper
+              position control below to move the potentiometer wiper.
             </canvas>
+          </div>
+          <div class="wiper-control">
+            <label for="wiper-position">
+              Potentiometer wiper
+              <span id="wiper-readout" aria-hidden="true">50%</span>
+            </label>
+            <input
+              id="wiper-position"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value="50"
+              aria-describedby="wiper-help"
+            >
+            <p id="wiper-help">
+              Drag the wiper on the circuit or use the arrow keys to change its position.
+            </p>
           </div>
         </section>
 

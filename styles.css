@@ -92,6 +92,48 @@ canvas {
   width: 100%;
   height: auto;
   background: #052d40;
+  touch-action: none;
+}
+
+.wiper-control {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 2px solid #28675f;
+  background: #091c29;
+  box-shadow: 3px 3px 0 #02090e;
+}
+
+.wiper-control label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #d3fff2;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.wiper-control label span {
+  color: var(--accent);
+}
+
+.wiper-control input {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+  accent-color: var(--accent);
+  cursor: ew-resize;
+}
+
+.wiper-control input:focus-visible {
+  outline: 2px solid #e0fff6;
+  outline-offset: 4px;
+}
+
+.wiper-control p {
+  margin: 9px 0 0;
+  color: var(--text-muted);
+  font-size: 0.7rem;
 }
 
 .hud {
