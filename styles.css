@@ -5,7 +5,6 @@
   color: #23322f;
   font-synthesis: none;
 
-  --page-background: #f3f5f2;
   --surface: #ffffff;
   --surface-subtle: #f7f9f7;
   --border: #d7dfdb;
@@ -13,6 +12,10 @@
   --accent: #287368;
   --accent-soft: #e8f1ee;
   --focus: #1d645a;
+  --accent-blue: #557fc4;
+  --accent-coral: #d87968;
+  --accent-gold: #c58b32;
+  --accent-purple: #806bbf;
 }
 
 * {
@@ -23,11 +26,14 @@ body {
   min-height: 100vh;
   margin: 0;
   padding: clamp(16px, 3vw, 36px);
-  background: linear-gradient(180deg, #f7f8f6 0%, var(--page-background) 70%);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgb(104 205 180 / 15%), transparent 34rem),
+    radial-gradient(ellipse at 100% 20%, rgb(242 172 134 / 13%), transparent 32rem),
+    linear-gradient(180deg, #f7faf8 0%, #edf2f5 100%);
 }
 
 .game-page {
-  width: min(100%, 1480px);
+  width: min(100%, 1240px);
   margin: 0 auto;
 }
 
@@ -72,9 +78,9 @@ h1 {
 .sound-settings button {
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid #d1dce8;
   border-radius: 6px;
-  background: var(--surface);
+  background: linear-gradient(145deg, #ffffff, #f1f6fc);
   color: #34423e;
   font: inherit;
   font-size: 0.82rem;
@@ -124,13 +130,13 @@ h1 {
 
 .canvas-frame {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1240px;
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid #cbd6d1;
-  border-radius: 9px;
+  border: 1px solid #b9d8d1;
+  border-radius: 12px;
   background: #082b3c;
-  box-shadow: 0 8px 24px rgb(27 49 43 / 10%);
+  box-shadow: 0 12px 30px rgb(25 80 74 / 15%);
 }
 
 canvas {
@@ -225,23 +231,23 @@ canvas:focus-visible {
 
 .hud {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
-  max-width: 1400px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  box-shadow: 0 4px 16px rgb(27 49 43 / 5%);
+  max-width: 1160px;
+  padding: 16px;
+  border: 1px solid #cbdedb;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffffff 0%, #f4fbf9 56%, #f5f7ff 100%);
+  box-shadow: 0 8px 24px rgb(39 86 82 / 9%);
 }
 
 .panel-header {
   grid-column: 1 / -1;
-  margin-bottom: 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #d6e5e1;
 }
 
 .panel-header h2,
@@ -261,17 +267,44 @@ canvas:focus-visible {
 
 .status-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
 }
 
 .status-card {
   min-width: 0;
-  padding: 12px;
-  border: 1px solid #e2e8e4;
-  border-radius: 6px;
-  background: var(--surface-subtle);
+  padding: 8px 10px;
+  border: 1px solid #dfe8e6;
+  border-top: 3px solid #47a99b;
+  border-radius: 8px;
+  background: #eff9f6;
+}
+
+.status-card:nth-child(2) {
+  border-top-color: var(--accent-blue);
+  background: #f1f5fc;
+}
+
+.status-card:nth-child(3) {
+  border-top-color: var(--accent-gold);
+  background: #fff8eb;
+}
+
+.status-card:nth-child(4) {
+  border-top-color: var(--accent-purple);
+  background: #f6f2fc;
+}
+
+.status-card:nth-child(5) {
+  border-top-color: var(--accent-coral);
+  background: #fff3ef;
+}
+
+.status-card:nth-child(6) {
+  border-top-color: #318ba0;
+  background: #eef8fa;
 }
 
 .status-card dt,
@@ -282,9 +315,9 @@ canvas:focus-visible {
 
 .status-card dd,
 .tide-readings dd {
-  margin: 5px 0 0;
+  margin: 3px 0 0;
   color: #24332f;
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 650;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
@@ -294,14 +327,29 @@ canvas:focus-visible {
 .progress-panel,
 .calibration-panel,
 .tide-panel {
-  margin-top: 20px;
+  margin-top: 0;
 }
 
 .calibration-panel {
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-subtle);
+  padding: 12px;
+  border: 1px solid #cde7dc;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #f0fbf5, #eef7ff);
+}
+
+.progress-panel {
+  padding: 12px;
+  border: 1px solid #ded9f0;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #f8f6ff, #f0f7ff);
+}
+
+.progress-panel h3 {
+  color: #6656a8;
+}
+
+.tide-panel h3 {
+  color: #347c9b;
 }
 
 .calibration-panel h3 {
@@ -312,7 +360,7 @@ canvas:focus-visible {
 }
 
 .calibration-panel p {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--text-muted);
   font-size: 0.8rem;
   line-height: 1.5;
@@ -324,7 +372,7 @@ canvas:focus-visible {
 }
 
 .hold-progress-item {
-  margin-top: 12px;
+  margin-top: 9px;
 }
 
 .hold-progress-item label {
@@ -353,12 +401,12 @@ canvas:focus-visible {
 
 .hold-progress-item progress::-webkit-progress-value {
   border-radius: 999px;
-  background: var(--accent);
+  background: linear-gradient(90deg, #2f9b82, #5a91d1);
 }
 
 .hold-progress-item progress::-moz-progress-bar {
   border-radius: 999px;
-  background: var(--accent);
+  background: #328d85;
 }
 
 .game-controls {
@@ -446,7 +494,7 @@ canvas:focus-visible {
 }
 
 .progress-item {
-  margin-top: 13px;
+  margin-top: 10px;
 }
 
 .progress-item label {
@@ -482,17 +530,20 @@ canvas:focus-visible {
 
 .progress-item progress::-webkit-progress-value {
   border-radius: 999px;
-  background: var(--accent);
+  background: linear-gradient(90deg, #50a89a, #8171c6);
 }
 
 .progress-item progress::-moz-progress-bar {
   border-radius: 999px;
-  background: var(--accent);
+  background: #6b83c4;
 }
 
 .tide-panel {
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  grid-column: 1 / -1;
+  padding: 12px;
+  border: 1px solid #cde0ef;
+  border-radius: 8px;
+  background: linear-gradient(120deg, #eef9fc, #f5f2ff);
 }
 
 .tide-panel p {
@@ -528,6 +579,11 @@ canvas:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .status-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .calibration-panel,
   .progress-panel {
     grid-column: 1 / -1;
   }
@@ -547,6 +603,11 @@ canvas:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .calibration-panel,
   .progress-panel {
     grid-column: auto;
   }
