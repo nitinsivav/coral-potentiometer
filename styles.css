@@ -15,18 +15,6 @@
   --focus: #1d645a;
 }
 
-.game-instructions ol {
-  margin: 8px 0 0;
-  padding-left: 1.25rem;
-  color: var(--text-muted);
-  font-size: 0.84rem;
-  line-height: 1.6;
-}
-
-.game-instructions li + li {
-  margin-top: 3px;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -35,7 +23,7 @@ body {
   min-height: 100vh;
   margin: 0;
   padding: clamp(16px, 3vw, 36px);
-  background: var(--page-background);
+  background: linear-gradient(180deg, #f7f8f6 0%, var(--page-background) 70%);
 }
 
 .game-page {
@@ -69,6 +57,53 @@ h1 {
   margin: 10px 0 0;
   color: var(--text-muted);
   font-size: 1rem;
+  line-height: 1.5;
+}
+
+.sound-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.sound-settings button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: #34423e;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.sound-settings button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #205e55;
+}
+
+.sound-settings button:hover {
+  border-color: var(--accent);
+}
+
+.sound-settings button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+#sound-feedback {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
 }
 
 .game-layout {
@@ -103,7 +138,7 @@ canvas {
   width: 100%;
   height: auto;
   background: #052d40;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 canvas:focus-visible {
@@ -162,6 +197,18 @@ canvas:focus-visible {
   color: #2b3935;
   font-size: 0.88rem;
   font-weight: 650;
+}
+
+.game-instructions ol {
+  margin: 8px 0 0;
+  padding-left: 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.game-instructions li + li {
+  margin-top: 3px;
 }
 
 .voltage-guide p {
@@ -239,7 +286,9 @@ canvas:focus-visible {
   color: #24332f;
   font-size: 1rem;
   font-weight: 650;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .progress-panel,
@@ -321,7 +370,7 @@ canvas:focus-visible {
 
 .game-controls button,
 .dialog-actions button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 13px;
   border: 1px solid var(--accent);
   border-radius: 5px;
@@ -362,6 +411,8 @@ canvas:focus-visible {
 
 #game-dialog {
   width: min(90vw, 440px);
+  max-height: 85vh;
+  overflow: auto;
   padding: 24px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -498,5 +549,44 @@ canvas:focus-visible {
 
   .progress-panel {
     grid-column: auto;
+  }
+
+  .game-controls button {
+    flex: 1 1 130px;
+  }
+
+  .sound-settings button {
+    flex: 1 1 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  @media (forced-colors: active) {
+    .status-card,
+    .calibration-panel,
+    .voltage-guide,
+    .wiper-control,
+    #game-dialog {
+      border-color: CanvasText;
+    }
+
+    .game-controls button,
+    .dialog-actions button,
+    .sound-settings button {
+      border: 1px solid ButtonText;
+    }
+
+    :focus-visible {
+      outline-color: Highlight;
+    }
   }
 }

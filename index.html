@@ -16,6 +16,25 @@
         <p class="page-description">
           Learn how the wiper divides the 12 V supply between two reef motors.
         </p>
+        <div class="sound-settings" role="group" aria-label="Sound settings">
+          <button
+            id="sound-effects-toggle"
+            type="button"
+            aria-pressed="false"
+          >
+            Sound effects: Off
+          </button>
+          <button
+            id="ambient-sound-toggle"
+            type="button"
+            aria-pressed="false"
+          >
+            Ocean ambience: Off
+          </button>
+          <p id="sound-feedback" role="status" aria-live="polite">
+            Sound is off. Turn on either option to enable audio.
+          </p>
+        </div>
       </header>
 
       <div class="game-layout">
@@ -150,7 +169,7 @@
               width="960"
               height="540"
               tabindex="0"
-              aria-keyshortcuts="ArrowLeft ArrowRight A D Home End Escape"
+              aria-keyshortcuts="ArrowLeft ArrowRight A D Home End Escape Enter Space"
               aria-label="Reef calibration canvas with a horizontal two-node potentiometer and two motor outputs."
               aria-describedby="wiper-help"
             >
@@ -191,8 +210,9 @@
             <p id="wiper-help">
               Drag the wiper with a mouse or touch. Use Left/Right or A/D to adjust;
               Home/End moves to either end, and Shift makes larger steps. Press
-              Escape or use the Pause/Resume buttons below. Restart game returns
-              to Level 1.
+              Escape or use the Pause/Resume buttons below. With the game canvas
+              focused, Enter or Space starts or toggles pause. Restart game
+              returns to Level 1.
             </p>
           </div>
           <section class="voltage-guide game-instructions" aria-labelledby="instructions-heading">

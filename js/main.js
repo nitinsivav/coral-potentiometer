@@ -70,6 +70,10 @@ const tidePanel = document.querySelector("#tide-status");
 const tidePhaseOutput = document.querySelector("#tide-phase");
 const tideTimeToReversalOutput = document.querySelector("#tide-time-to-reversal");
 const barrierHitsOutput = document.querySelector("#barrier-hits");
+const soundEffectsToggle = document.querySelector("#sound-effects-toggle");
+const ambientSoundToggle = document.querySelector("#ambient-sound-toggle");
+const soundFeedback = document.querySelector("#sound-feedback");
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 if (
   !(wiperReadout instanceof HTMLElement)
@@ -104,6 +108,9 @@ if (
   || !(tidePhaseOutput instanceof HTMLElement)
   || !(tideTimeToReversalOutput instanceof HTMLElement)
   || !(barrierHitsOutput instanceof HTMLElement)
+  || !(soundEffectsToggle instanceof HTMLButtonElement)
+  || !(ambientSoundToggle instanceof HTMLButtonElement)
+  || !(soundFeedback instanceof HTMLElement)
 ) {
   throw new Error("One or more calibration controls or readouts were not found.");
 }
@@ -153,6 +160,142 @@ const gameState = {
     right: false,
   },
 };
+
+let audioContext = null;
+let soundEffectsEnabled = false;
+let oceanAmbienceEnabled = false;
+let ambienceNodes = null;
+
+function updateSoundControls() {
+  soundEffectsToggle.setAttribute("aria-pressed", String(soundEffectsEnabled));
+  ambientSoundToggle.setAttribute("aria-pressed", String(oceanAmbienceEnabled));
+  soundEffectsToggle.textContent = `Sound effects: ${soundEffectsEnabled ? "On" : "Off"}`;
+  ambientSoundToggle.textContent = `Ocean ambience: ${oceanAmbienceEnabled ? "On" : "Off"}`;
+
+  if (soundEffectsEnabled && oceanAmbienceEnabled) {
+    soundFeedback.textContent = "Sound effects and ocean ambience are on.";
+  } else if (soundEffectsEnabled) {
+    soundFeedback.textContent = "Sound effects are on; ocean ambience is off.";
+  } else if (oceanAmbienceEnabled) {
+    soundFeedback.textContent = "Ocean ambience is on; sound effects are off.";
+  } else {
+    soundFeedback.textContent = "Sound is off.";
+  }
+}
+
+function reportAudioError(error) {
+  const detail = error instanceof Error ? error.message : "Unknown audio error.";
+  soundFeedback.textContent = `Audio could not start: ${detail}`;
+}
+
+function ensureAudioReady() {
+  if (!audioContext) {
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) {
+      soundFeedback.textContent = "Audio is not supported in this browser.";
+      return false;
+    }
+
+    try {
+      audioContext = new AudioContextConstructor();
+    } catch (error) {
+      reportAudioError(error);
+      return false;
+    }
+  }
+
+  if (audioContext.state === "closed") {
+    soundFeedback.textContent = "Audio is unavailable because its context is closed.";
+    return false;
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume().then(() => {
+      if (oceanAmbienceEnabled) {
+        startOceanAmbience();
+      }
+    }).catch(reportAudioError);
+  }
+
+  return true;
+}
+
+function startOceanAmbience() {
+  if (
+    !oceanAmbienceEnabled
+    || !audioContext
+    || audioContext.state !== "running"
+    || ambienceNodes
+  ) {
+    return;
+  }
+
+  const bufferLength = audioContext.sampleRate * 2;
+  const noiseBuffer = audioContext.createBuffer(1, bufferLength, audioContext.sampleRate);
+  const noiseSamples = noiseBuffer.getChannelData(0);
+  for (let index = 0; index < bufferLength; index += 1) {
+    noiseSamples[index] = Math.random() * 2 - 1;
+  }
+
+  const source = audioContext.createBufferSource();
+  source.buffer = noiseBuffer;
+  source.loop = true;
+  const filter = audioContext.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 420;
+  const gain = audioContext.createGain();
+  gain.gain.value = 0.008;
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioContext.destination);
+  source.start();
+  ambienceNodes = { source, filter, gain };
+}
+
+function stopOceanAmbience() {
+  if (!ambienceNodes) {
+    return;
+  }
+
+  ambienceNodes.source.stop();
+  ambienceNodes.source.disconnect();
+  ambienceNodes.filter.disconnect();
+  ambienceNodes.gain.disconnect();
+  ambienceNodes = null;
+}
+
+function playGameSound(name) {
+  if (!soundEffectsEnabled || !audioContext || audioContext.state !== "running") {
+    return;
+  }
+
+  const soundNotes = {
+    hit: { frequencies: [145], duration: 0.14, waveform: "triangle" },
+    complete: { frequencies: [392, 494, 659], duration: 0.17, waveform: "sine" },
+    lost: { frequencies: [247, 185, 139], duration: 0.2, waveform: "triangle" },
+    victory: { frequencies: [523, 659, 784, 1047], duration: 0.16, waveform: "sine" },
+  }[name];
+
+  if (!soundNotes) {
+    return;
+  }
+
+  soundNotes.frequencies.forEach((frequency, index) => {
+    const startTime = audioContext.currentTime + index * 0.12;
+    const endTime = startTime + soundNotes.duration;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = soundNotes.waveform;
+    oscillator.frequency.setValueAtTime(frequency, startTime);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.035, startTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, endTime);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(startTime);
+    oscillator.stop(endTime);
+  });
+}
 
 function getCalibrationRules() {
   const rules = CALIBRATION.levels[gameState.level];
@@ -447,6 +590,13 @@ function transitionGameState(nextState) {
   gameState.previous = gameState.current;
   gameState.current = nextState;
   gameState.timeInState = 0;
+  if (nextState === GAME_STATES.LEVEL_COMPLETE) {
+    playGameSound("complete");
+  } else if (nextState === GAME_STATES.LOST) {
+    playGameSound("lost");
+  } else if (nextState === GAME_STATES.WIN) {
+    playGameSound("victory");
+  }
   updateGameActionButton();
   updateCalibrationDisplay();
   updateTideReadouts();
@@ -540,7 +690,7 @@ function drawMotor(x, y, label, color, glow, isRunning, timeSeconds) {
   context.lineWidth = 2;
   context.lineCap = "round";
   context.translate(x, y);
-  context.rotate(isRunning ? timeSeconds * 6 : 0);
+  context.rotate(isRunning && !prefersReducedMotion.matches ? timeSeconds * 6 : 0);
 
   for (let index = 0; index < 3; index += 1) {
     const angle = (index * Math.PI * 2) / 3 - Math.PI / 2;
@@ -880,9 +1030,11 @@ function drawSeafloor() {
 }
 
 function drawParticles(timeSeconds) {
+  const animationTime = prefersReducedMotion.matches ? 0 : timeSeconds;
+
   for (let index = 0; index < 52; index += 1) {
-    const x = (index * 173 + 47 + Math.sin(timeSeconds * 0.3 + index) * 4) % LOGICAL_WIDTH;
-    const y = (index * 97 + 31 + Math.sin(timeSeconds * 0.45 + index * 0.7) * 6) % 440;
+    const x = (index * 173 + 47 + Math.sin(animationTime * 0.3 + index) * 4) % LOGICAL_WIDTH;
+    const y = (index * 97 + 31 + Math.sin(animationTime * 0.45 + index * 0.7) * 6) % 440;
     const radius = index % 7 === 0 ? 2 : 1;
     const alpha = index % 3 === 0 ? 0.6 : 0.28;
 
@@ -920,6 +1072,7 @@ function drawTideCurrents() {
   const tide = getTideState();
   const spacing = 164;
   const driftDistance = 70;
+  const animationTime = prefersReducedMotion.matches ? 0 : gameState.barrierTime;
 
   context.save();
   context.strokeStyle = "rgba(181, 222, 216, 0.58)";
@@ -929,7 +1082,7 @@ function drawTideCurrents() {
 
   for (const y of [78, 99, 473, 499]) {
     for (let index = 0; index < 7; index += 1) {
-      const offset = (index * spacing + tide.direction * gameState.barrierTime * 34)
+      const offset = (index * spacing + tide.direction * animationTime * 34)
         % (LOGICAL_WIDTH + spacing);
       const x = ((offset + LOGICAL_WIDTH + spacing) % (LOGICAL_WIDTH + spacing)) - spacing / 2;
       const startX = tide.direction < 0 ? x + driftDistance : x;
@@ -1120,6 +1273,7 @@ function updateGame(deltaSeconds) {
 
       if (gameState.barrierCollision && !previousCollision) {
         gameState.barrierHits += 1;
+        playGameSound("hit");
         if (gameState.barrierHits >= MAX_BARRIER_HITS) {
           transitionGameState(GAME_STATES.LOST);
         }
@@ -1247,6 +1401,28 @@ function performGameAction() {
 }
 
 gameActionButton.addEventListener("click", performGameAction);
+soundEffectsToggle.addEventListener("click", () => {
+  if (!soundEffectsEnabled && !ensureAudioReady()) {
+    return;
+  }
+
+  soundEffectsEnabled = !soundEffectsEnabled;
+  updateSoundControls();
+});
+ambientSoundToggle.addEventListener("click", () => {
+  const enableAmbience = !oceanAmbienceEnabled;
+  if (enableAmbience && !ensureAudioReady()) {
+    return;
+  }
+
+  oceanAmbienceEnabled = enableAmbience;
+  updateSoundControls();
+  if (oceanAmbienceEnabled) {
+    startOceanAmbience();
+  } else {
+    stopOceanAmbience();
+  }
+});
 gameDialogAction.addEventListener("click", () => {
   if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
     performGameAction();
@@ -1272,14 +1448,17 @@ restartGameButton.addEventListener("click", restartGame);
 
 document.addEventListener("keydown", (event) => {
   const target = event.target;
-  if (
-    target instanceof HTMLElement
-    && (target.isContentEditable || target.closest("input, textarea, select"))
-  ) {
+  const isHtmlElement = target instanceof HTMLElement;
+  const isEditable = isHtmlElement
+    && (target.isContentEditable || target.closest("input, textarea, select"));
+  const isInteractive = isHtmlElement
+    && target.closest("button, a, [role='button']");
+
+  if (isEditable) {
     return;
   }
 
-  if (moveWiperWithKeyboard(event)) {
+  if (!isInteractive && moveWiperWithKeyboard(event)) {
     return;
   }
 
@@ -1306,6 +1485,7 @@ setWiperPosition(gameState.wiperPosition);
 updateGameActionButton();
 updateCalibrationDisplay();
 updateTideReadouts();
+updateSoundControls();
 
 function gameLoop(timestamp) {
   const deltaSeconds = previousFrameTime === null

@@ -44,3 +44,6 @@ pauses or resumes play, and Enter/Space activate the focused button. The 12 V
 supply is divided live between the motors. A single animation loop updates and
 renders the scene, with menu, playing, paused, level-complete, lost, and final-win
 states centralized in the game state.
+Sound effects and generated ocean ambience are independently toggleable and off
+by default. The page also respects reduced-motion preferences for decorative
+canvas animation.
