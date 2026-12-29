@@ -75,10 +75,10 @@ const GAME_STATES = Object.freeze({
 const CALIBRATION = Object.freeze({
   levels: {
     1: {
-      leftTarget: 6,
-      rightTarget: 6,
-      tolerance: 1,
-      holdDuration: 2,
+      leftTarget: 7.2,
+      rightTarget: 4.8,
+      tolerance: 0.5,
+      holdDuration: 3,
     },
     2: {
       leftTarget: 4,
@@ -351,11 +351,6 @@ function drawPotentiometerAndMotors() {
 
   const wiperX = POTENTIOMETER.trackStart
     + (POTENTIOMETER.trackEnd - POTENTIOMETER.trackStart) * gameState.wiperPosition;
-  drawWire(
-    [[wiperX, POTENTIOMETER.trackY], [wiperX, 270], [480, 270], [480, 410]],
-    "#ffd875",
-    "#ffbc42",
-  );
   drawWire([[390, 410], [570, 410]], "#ffd875", "#ffbc42");
   drawWire([[390, 388], [390, 410]], "#48dfc1", "#30ffe0");
   drawWire([[570, 388], [570, 410]], "#c08bff", "#9d64ff");
