@@ -366,6 +366,13 @@ canvas:focus-visible {
   border-top: 1px solid var(--border);
 }
 
+.tide-panel p {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .tide-panel[hidden] {
   display: none;
 }

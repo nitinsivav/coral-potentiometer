@@ -124,15 +124,16 @@
             aria-labelledby="tide-heading"
             hidden
           >
-            <h3 id="tide-heading">Tide conditions</h3>
+            <h3 id="tide-heading">Calcifying tide</h3>
+            <p>Current reverses between ebb and flood; barriers drift with it.</p>
             <dl class="tide-readings">
               <div>
                 <dt>Phase</dt>
-                <dd><output id="tide-phase">—</output></dd>
+                <dd><output id="tide-phase" aria-live="polite">—</output></dd>
               </div>
               <div>
                 <dt>Time to reversal</dt>
-                <dd><output id="tide-time-to-reversal">—</output></dd>
+                <dd><output id="tide-time-to-reversal" aria-live="off">—</output></dd>
               </div>
             </dl>
           </section>

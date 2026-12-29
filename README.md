@@ -19,14 +19,18 @@ Open `index.html` in a modern web browser. No build step or dependencies are req
 The game canvas uses a fixed logical resolution of 960 × 540 and scales to fit
 the available page width. The underwater reef is drawn from original Canvas 2D
 shapes. The responsive page includes an accessible HUD for level, target split,
-motor readings, calibration progress, and reserved level 2 tide fields. The
+motor readings, calibration progress, and Level 2 tide phase and countdown. The
 essential calibration status is positioned above the centered game canvas.
 Level 1 targets 7.2 V / 4.8 V, with ±0.5 V tolerance and a three-second hold.
 Level 2 targets 4 V / 8 V, with ±0.25 V tolerance and a three-second hold.
 Moving calcifying barriers appear in Level 2 only; their collision boxes match
 their visible rectangles, and a wiper hit resets the hold without changing its
-position. Progress also resets if either reading drifts out of range. Both
-motor indicators activate and their rotors spin when calibration completes.
+position. Level 2 uses a distinct deeper reef layout and an eight-second ebb/flood
+tide cycle. The current direction and time to reversal appear in the HUD; the
+barriers and visible current arrows reverse together. The tide pauses with the
+game and resets when a new run begins. Progress also resets if either reading
+drifts out of range. Both motor indicators activate and their rotors spin when
+calibration completes.
 Move the wiper by dragging it or using Left/Right, A/D,
 or Home/End; keyboard movement works without focusing a separate control. Hold
 Shift for larger steps. Escape pauses or resumes play, and Enter/Space activate

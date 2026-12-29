@@ -28,9 +28,10 @@ const CALCIFYING_BARRIER = Object.freeze({
   y: 148,
   minX: 260,
   maxX: 670,
+  phaseDuration: 8,
   movers: [
-    { speed: 55, phase: 0 },
-    { speed: 43, phase: 410 },
+    { startX: 580, speed: 48 },
+    { startX: 420, speed: 54 },
   ],
 });
 
@@ -52,6 +53,9 @@ const holdProgressValue = document.querySelector("#hold-progress-value");
 const calibrationInstructions = document.querySelector("#calibration-instructions");
 const calibrationFeedback = document.querySelector("#calibration-feedback");
 const gameActionButton = document.querySelector("#game-action");
+const tidePanel = document.querySelector("#tide-status");
+const tidePhaseOutput = document.querySelector("#tide-phase");
+const tideTimeToReversalOutput = document.querySelector("#tide-time-to-reversal");
 
 if (
   !(wiperReadout instanceof HTMLElement)
@@ -72,6 +76,9 @@ if (
   || !(calibrationInstructions instanceof HTMLElement)
   || !(calibrationFeedback instanceof HTMLElement)
   || !(gameActionButton instanceof HTMLButtonElement)
+  || !(tidePanel instanceof HTMLElement)
+  || !(tidePhaseOutput instanceof HTMLElement)
+  || !(tideTimeToReversalOutput instanceof HTMLElement)
 ) {
   throw new Error("One or more calibration controls or readouts were not found.");
 }
@@ -113,6 +120,7 @@ const gameState = {
   calibrationHoldSeconds: 0,
   barrierTime: 0,
   barrierCollision: false,
+  barrierPositions: CALCIFYING_BARRIER.movers.map(({ startX }) => startX),
   motors: {
     left: false,
     right: false,
@@ -140,23 +148,65 @@ function getCalcifyingBarriers() {
     return [];
   }
 
-  const movementRange = CALCIFYING_BARRIER.maxX - CALCIFYING_BARRIER.minX;
-  const movementPeriod = movementRange * 2;
+  return gameState.barrierPositions.map((x) => ({
+    x,
+    y: CALCIFYING_BARRIER.y,
+    width: CALCIFYING_BARRIER.width,
+    height: CALCIFYING_BARRIER.height,
+  }));
+}
 
-  return CALCIFYING_BARRIER.movers.map(({ speed, phase }) => {
-    const positionInCycle =
-      (gameState.barrierTime * speed + phase) % movementPeriod;
-    const distance = positionInCycle <= movementRange
-      ? positionInCycle
-      : movementPeriod - positionInCycle;
+function getTideState() {
+  const phaseProgress = gameState.barrierTime % CALCIFYING_BARRIER.phaseDuration;
+  const phaseNumber = Math.floor(
+    gameState.barrierTime / CALCIFYING_BARRIER.phaseDuration,
+  );
+  const isEbb = phaseNumber % 2 === 0;
 
-    return {
-      x: CALCIFYING_BARRIER.minX + distance,
-      y: CALCIFYING_BARRIER.y,
-      width: CALCIFYING_BARRIER.width,
-      height: CALCIFYING_BARRIER.height,
-    };
-  });
+  return {
+    name: isEbb ? "Ebb" : "Flood",
+    direction: isEbb ? -1 : 1,
+    secondsUntilReversal: CALCIFYING_BARRIER.phaseDuration - phaseProgress,
+  };
+}
+
+function updateTideReadouts() {
+  const isLevelTwo = gameState.level === 2;
+  tidePanel.hidden = !isLevelTwo;
+
+  if (!isLevelTwo) {
+    return;
+  }
+
+  const tide = getTideState();
+  const directionArrow = tide.direction < 0 ? "←" : "→";
+  tidePhaseOutput.textContent = `${tide.name} ${directionArrow}`;
+  tideTimeToReversalOutput.textContent =
+    `${tide.secondsUntilReversal.toFixed(1)} sec`;
+}
+
+function advanceTideAndBarriers(deltaSeconds) {
+  let remainingSeconds = deltaSeconds;
+
+  while (remainingSeconds > 0) {
+    const tide = getTideState();
+    const stepSeconds = Math.min(remainingSeconds, tide.secondsUntilReversal);
+
+    gameState.barrierPositions = gameState.barrierPositions.map(
+      (position, index) => {
+        const speed = CALCIFYING_BARRIER.movers[index].speed;
+        const nextPosition = position + tide.direction * speed * stepSeconds;
+
+        return Math.max(
+          CALCIFYING_BARRIER.minX,
+          Math.min(CALCIFYING_BARRIER.maxX, nextPosition),
+        );
+      },
+    );
+
+    gameState.barrierTime += stepSeconds;
+    remainingSeconds -= stepSeconds;
+  }
 }
 
 function isWiperCollidingWithBarrier() {
@@ -318,6 +368,7 @@ function transitionGameState(nextState) {
   gameState.timeInState = 0;
   updateGameActionButton();
   updateCalibrationDisplay();
+  updateTideReadouts();
 }
 
 function setWiperPosition(position) {
@@ -741,9 +792,110 @@ function drawLevelOneReef(timeSeconds) {
   drawParticles(timeSeconds);
 }
 
+function drawTideCurrents() {
+  const tide = getTideState();
+  const spacing = 164;
+  const driftDistance = 70;
+
+  context.save();
+  context.strokeStyle = "rgba(181, 222, 216, 0.58)";
+  context.fillStyle = "rgba(181, 222, 216, 0.58)";
+  context.lineWidth = 2;
+  context.lineCap = "round";
+
+  for (const y of [78, 99, 473, 499]) {
+    for (let index = 0; index < 7; index += 1) {
+      const offset = (index * spacing + tide.direction * gameState.barrierTime * 34)
+        % (LOGICAL_WIDTH + spacing);
+      const x = ((offset + LOGICAL_WIDTH + spacing) % (LOGICAL_WIDTH + spacing)) - spacing / 2;
+      const startX = tide.direction < 0 ? x + driftDistance : x;
+      const endX = tide.direction < 0 ? x : x + driftDistance;
+      const arrowOffset = tide.direction < 0 ? 6 : -6;
+
+      context.beginPath();
+      context.moveTo(startX, y);
+      context.lineTo(endX, y);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(endX, y);
+      context.lineTo(endX + arrowOffset, y - 5);
+      context.lineTo(endX + arrowOffset, y + 5);
+      context.closePath();
+      context.fill();
+    }
+  }
+
+  context.restore();
+}
+
+function drawLevelTwoReef(timeSeconds) {
+  const water = context.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
+  water.addColorStop(0, "#102a43");
+  water.addColorStop(0.58, "#14515d");
+  water.addColorStop(1, "#173d48");
+  context.fillStyle = water;
+  context.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  const tideLight = context.createRadialGradient(480, 38, 12, 480, 38, 520);
+  tideLight.addColorStop(0, "rgba(159, 205, 198, 0.2)");
+  tideLight.addColorStop(1, "rgba(159, 205, 198, 0)");
+  context.fillStyle = tideLight;
+  context.fillRect(0, 0, LOGICAL_WIDTH, 460);
+
+  context.fillStyle = "rgba(5, 28, 43, 0.65)";
+  context.beginPath();
+  context.moveTo(0, 420);
+  context.quadraticCurveTo(150, 378, 290, 420);
+  context.lineTo(360, 454);
+  context.quadraticCurveTo(530, 486, 682, 438);
+  context.quadraticCurveTo(823, 397, LOGICAL_WIDTH, 439);
+  context.lineTo(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  context.lineTo(0, LOGICAL_HEIGHT);
+  context.closePath();
+  context.fill();
+
+  const shelf = context.createLinearGradient(0, 446, 0, LOGICAL_HEIGHT);
+  shelf.addColorStop(0, "#31575a");
+  shelf.addColorStop(1, "#182f3a");
+  context.fillStyle = shelf;
+  context.beginPath();
+  context.moveTo(0, 470);
+  context.quadraticCurveTo(180, 433, 350, 472);
+  context.quadraticCurveTo(525, 515, 700, 468);
+  context.quadraticCurveTo(840, 437, LOGICAL_WIDTH, 478);
+  context.lineTo(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  context.lineTo(0, LOGICAL_HEIGHT);
+  context.closePath();
+  context.fill();
+
+  drawTideCurrents();
+  drawSeaPlant(48, 480, 0.7, "#4b8c83", "#466f71", 22);
+  drawTubeCoral(113, 474, 0.56, "#b18d68", "#7d735f");
+  drawFanCoral(878, 480, 0.58, "#6a9c9b", "#547d81");
+  drawSeaPlant(933, 480, 0.62, "#518b82", "#466f71", -20);
+
+  context.fillStyle = "#e0e9df";
+  context.font = "bold 15px 'Courier New', monospace";
+  context.textAlign = "center";
+  context.fillText("CALCIFYING TIDE", LOGICAL_WIDTH / 2, 39);
+  const tide = getTideState();
+  context.font = "12px 'Courier New', monospace";
+  context.fillText(
+    `${tide.name.toUpperCase()} CURRENT ${tide.direction < 0 ? "←" : "→"}`,
+    LOGICAL_WIDTH / 2,
+    59,
+  );
+  drawParticles(timeSeconds);
+}
+
 function drawReef(timeSeconds) {
   if (gameState.level === 1) {
     drawLevelOneReef(timeSeconds);
+    return;
+  }
+
+  if (gameState.level === 2) {
+    drawLevelTwoReef(timeSeconds);
     return;
   }
 
@@ -838,7 +990,7 @@ function updateGame(deltaSeconds) {
   if (gameState.current === GAME_STATES.PLAYING) {
     gameState.elapsedPlayTime += deltaSeconds;
     if (gameState.level === 2) {
-      gameState.barrierTime += deltaSeconds;
+      advanceTideAndBarriers(deltaSeconds);
       gameState.barrierCollision = isWiperCollidingWithBarrier();
     } else {
       gameState.barrierCollision = false;
@@ -847,6 +999,8 @@ function updateGame(deltaSeconds) {
   } else {
     gameState.barrierCollision = false;
   }
+
+  updateTideReadouts();
 }
 
 function renderGame() {
@@ -946,6 +1100,7 @@ function performGameAction() {
     gameState.calibrationHoldSeconds = 0;
     gameState.barrierTime = 0;
     gameState.barrierCollision = false;
+    gameState.barrierPositions = CALCIFYING_BARRIER.movers.map(({ startX }) => startX);
     gameState.motors.left = false;
     gameState.motors.right = false;
     setWiperPosition(0.25);
@@ -955,6 +1110,7 @@ function performGameAction() {
     gameState.calibrationHoldSeconds = 0;
     gameState.barrierTime = 0;
     gameState.barrierCollision = false;
+    gameState.barrierPositions = CALCIFYING_BARRIER.movers.map(({ startX }) => startX);
     gameState.motors.left = false;
     gameState.motors.right = false;
     setWiperPosition(0.35);
@@ -999,6 +1155,7 @@ document.addEventListener("keydown", (event) => {
 setWiperPosition(gameState.wiperPosition);
 updateGameActionButton();
 updateCalibrationDisplay();
+updateTideReadouts();
 
 function gameLoop(timestamp) {
   const deltaSeconds = previousFrameTime === null
