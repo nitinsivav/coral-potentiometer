@@ -143,10 +143,7 @@ const CALIBRATION = Object.freeze({
 
 const gameState = {
   current: GAME_STATES.MENU,
-  previous: null,
   level: 1,
-  timeInState: 0,
-  elapsedPlayTime: 0,
   reefTime: 0,
   wiperPosition: 0.35,
   supplyVoltage: 12,
@@ -587,9 +584,7 @@ function transitionGameState(nextState) {
     return;
   }
 
-  gameState.previous = gameState.current;
   gameState.current = nextState;
-  gameState.timeInState = 0;
   if (nextState === GAME_STATES.LEVEL_COMPLETE) {
     playGameSound("complete");
   } else if (nextState === GAME_STATES.LOST) {
@@ -614,8 +609,6 @@ function setWiperPosition(position) {
 
 function restartGame() {
   gameState.level = 1;
-  gameState.timeInState = 0;
-  gameState.elapsedPlayTime = 0;
   gameState.reefTime = 0;
   gameState.calibrationHoldSeconds = 0;
   gameState.barrierTime = 0;
@@ -639,8 +632,6 @@ function restartGame() {
 
 function retryLevelTwo() {
   gameState.level = 2;
-  gameState.timeInState = 0;
-  gameState.elapsedPlayTime = 0;
   gameState.reefTime = 0;
   gameState.calibrationHoldSeconds = 0;
   gameState.barrierTime = 0;
@@ -1168,104 +1159,21 @@ function drawLevelTwoReef(timeSeconds) {
 function drawReef(timeSeconds) {
   if (gameState.level === 1) {
     drawLevelOneReef(timeSeconds);
-    return;
-  }
-
-  if (gameState.level === 2) {
+  } else if (gameState.level === 2) {
     drawLevelTwoReef(timeSeconds);
-    return;
+  } else {
+    throw new Error(`No reef scene configured for level ${gameState.level}.`);
   }
-
-  const water = context.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
-  water.addColorStop(0, "#06314a");
-  water.addColorStop(0.55, "#075064");
-  water.addColorStop(1, "#092b3c");
-  context.fillStyle = water;
-  context.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-  const sunGlow = context.createRadialGradient(473, 25, 8, 473, 25, 430);
-  sunGlow.addColorStop(0, "rgba(135, 255, 226, 0.31)");
-  sunGlow.addColorStop(1, "rgba(54, 193, 214, 0)");
-  context.fillStyle = sunGlow;
-  context.fillRect(0, 0, LOGICAL_WIDTH, 460);
-
-  drawLightBeam(333, 42, 270, 180);
-  drawLightBeam(477, 34, 485, 210);
-  drawLightBeam(595, 22, 690, 145);
-
-  context.fillStyle = "rgba(4, 37, 52, 0.54)";
-  context.beginPath();
-  context.moveTo(0, 407);
-  context.quadraticCurveTo(170, 363, 310, 420);
-  context.quadraticCurveTo(465, 452, 636, 411);
-  context.quadraticCurveTo(812, 366, 960, 422);
-  context.lineTo(960, 492);
-  context.lineTo(0, 492);
-  context.closePath();
-  context.fill();
-
-  drawSeafloor();
-
-  drawSeaPlant(70, 474, 1.15, "#28b7a7", "#52ffdb", 28);
-  drawBranchCoral(185, 476, 1.1, "#ff6d9d", "#ff4fcb");
-  drawFanCoral(317, 474, 0.88, "#54e2ce", "#30fff2");
-  drawTubeCoral(432, 474, 0.78, "#ffbd69", "#ffab42");
-  drawSeaPlant(535, 474, 0.92, "#32b9a2", "#2fffd1", -26);
-  drawBranchCoral(704, 477, 1.3, "#a783ff", "#9164ff");
-  drawTubeCoral(824, 474, 0.95, "#ff758d", "#ff3d8e");
-  drawFanCoral(929, 478, 0.8, "#4ce0d4", "#28ffe8");
-  drawSeaPlant(16, 482, 0.78, "#49d8af", "#35f7bc", -28);
-
-  const bubbles = [
-    [108, 347, 5],
-    [137, 302, 3],
-    [286, 355, 4],
-    [370, 273, 3],
-    [551, 338, 5],
-    [616, 299, 3],
-    [769, 329, 4],
-    [885, 279, 5],
-    [853, 371, 2],
-  ];
-
-  context.save();
-  context.strokeStyle = "rgba(147, 255, 238, 0.65)";
-  context.lineWidth = 1.5;
-  context.shadowColor = "#48ffe7";
-  context.shadowBlur = 8;
-
-  for (const [x, y, radius] of bubbles) {
-    const floatingY = 250 + ((y - 250 - timeSeconds * 15 - radius * 9) % 150 + 150) % 150;
-
-    context.beginPath();
-    context.arc(x, floatingY, radius, 0, Math.PI * 2);
-    context.stroke();
-    context.fillStyle = "rgba(190, 255, 245, 0.18)";
-    context.beginPath();
-    context.arc(
-      x - radius * 0.32,
-      floatingY - radius * 0.32,
-      radius * 0.24,
-      0,
-      Math.PI * 2,
-    );
-    context.fill();
-  }
-
-  context.restore();
-  drawParticles(timeSeconds);
 }
 
 let previousFrameTime = null;
 
 function updateGame(deltaSeconds) {
   if (gameState.current !== GAME_STATES.PAUSED) {
-    gameState.timeInState += deltaSeconds;
     gameState.reefTime += deltaSeconds;
   }
 
   if (gameState.current === GAME_STATES.PLAYING) {
-    gameState.elapsedPlayTime += deltaSeconds;
     if (gameState.level === 2) {
       advanceTideAndBarriers(deltaSeconds);
       const previousCollision = gameState.barrierCollision;
@@ -1395,8 +1303,6 @@ function performGameAction() {
     gameState.motors.right = false;
     setWiperPosition(0.25);
     transitionGameState(GAME_STATES.PLAYING);
-  } else if (gameState.current === GAME_STATES.WIN) {
-    restartGame();
   }
 }
 

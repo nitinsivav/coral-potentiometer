@@ -47,3 +47,24 @@ states centralized in the game state.
 Sound effects and generated ocean ambience are independently toggleable and off
 by default. The page also respects reduced-motion preferences for decorative
 canvas animation.
+
+## Play-test verification
+
+The following checks were played in a browser against the local page:
+
+- Level 1 calibrated at 60% to 7.20 V / 4.80 V, completed its three-second
+  hold, and opened the Level 2 transition.
+- Level 2 began at the 4 V / 8 V target; its Ebb/Flood phase reversed on the
+  eight-second timer. A barrier contact reset the hold, and a clear interval
+  allowed calibration to finish and show final victory.
+- Leaving the Level 2 wiper out of range resulted in three barrier hits and
+  the loss dialog. Retry reset the hit counter and tide; Restart returned to
+  the Level 1 menu.
+- Pausing froze the tide countdown. Mouse dragging adjusted the wiper and
+  updated both voltage readings. Both sound toggles changed their accessible
+  pressed state and defaulted to off.
+- At viewport widths of 320, 375, 390, and 1440 CSS pixels, the page had no
+  horizontal overflow and the canvas remained visible.
+- No browser runtime errors were reported during these checks.
+
+Source checks: `node --check js/main.js` and `git diff --check`.
