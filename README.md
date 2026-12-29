@@ -30,15 +30,17 @@ tide cycle. The current direction and time to reversal appear in the HUD; the
 barriers and visible current arrows reverse together. Barriers also sweep
 vertically across the wiper track near each phase midpoint, leaving predictable
 clear intervals long enough to calibrate. Contact resets the hold, so the player
-must time calibration around the hazard. The tide pauses with the game and
-resets when a new run begins. Progress also resets if either reading drifts out
-of range. Both motor indicators activate and their rotors spin when calibration
-completes.
+must time calibration around the hazard. Three distinct barrier hits lose Level
+2; the HUD shows the hit count. Accessible game windows offer Level 2 after
+Level 1, retry/restart after a loss, and a final victory after Level 2. The tide
+pauses with the game and resets on retry or restart. Progress also resets if
+either reading drifts out of range. Both motor indicators activate and their
+rotors spin when calibration completes.
 Move the wiper by dragging it or using Left/Right, A/D,
 or Home/End; keyboard movement works without focusing a separate control. Hold
 Shift for larger steps. The short Level 1 tutorial and game controls appear below
 the canvas. Pause/resume and restart controls are also below the canvas; Escape
 pauses or resumes play, and Enter/Space activate the focused button. The 12 V
 supply is divided live between the motors. A single animation loop updates and
-renders the scene, with menu, playing, paused, level-complete, and win states
-centralized in the game state.
+renders the scene, with menu, playing, paused, level-complete, lost, and final-win
+states centralized in the game state.

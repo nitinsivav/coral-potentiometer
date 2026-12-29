@@ -36,6 +36,8 @@ const CALCIFYING_BARRIER = Object.freeze({
   ],
 });
 
+const MAX_BARRIER_HITS = 3;
+
 const wiperReadout = document.querySelector("#wiper-readout");
 const supplyVoltageOutput = document.querySelector("#hud-supply-voltage");
 const levelOutput = document.querySelector("#hud-level");
@@ -57,11 +59,17 @@ const gameActionButton = document.querySelector("#game-action");
 const pauseGameButton = document.querySelector("#pause-game");
 const resumeGameButton = document.querySelector("#resume-game");
 const restartGameButton = document.querySelector("#restart-game");
+const gameDialog = document.querySelector("#game-dialog");
+const gameDialogTitle = document.querySelector("#game-dialog-title");
+const gameDialogDescription = document.querySelector("#game-dialog-description");
+const gameDialogAction = document.querySelector("#game-dialog-action");
+const gameDialogRestart = document.querySelector("#game-dialog-restart");
 const levelOneTutorial = document.querySelector("#level-one-tutorial");
 const levelTwoInstructions = document.querySelector("#level-two-instructions");
 const tidePanel = document.querySelector("#tide-status");
 const tidePhaseOutput = document.querySelector("#tide-phase");
 const tideTimeToReversalOutput = document.querySelector("#tide-time-to-reversal");
+const barrierHitsOutput = document.querySelector("#barrier-hits");
 
 if (
   !(wiperReadout instanceof HTMLElement)
@@ -85,11 +93,17 @@ if (
   || !(pauseGameButton instanceof HTMLButtonElement)
   || !(resumeGameButton instanceof HTMLButtonElement)
   || !(restartGameButton instanceof HTMLButtonElement)
+  || !(gameDialog instanceof HTMLDialogElement)
+  || !(gameDialogTitle instanceof HTMLElement)
+  || !(gameDialogDescription instanceof HTMLElement)
+  || !(gameDialogAction instanceof HTMLButtonElement)
+  || !(gameDialogRestart instanceof HTMLButtonElement)
   || !(levelOneTutorial instanceof HTMLElement)
   || !(levelTwoInstructions instanceof HTMLElement)
   || !(tidePanel instanceof HTMLElement)
   || !(tidePhaseOutput instanceof HTMLElement)
   || !(tideTimeToReversalOutput instanceof HTMLElement)
+  || !(barrierHitsOutput instanceof HTMLElement)
 ) {
   throw new Error("One or more calibration controls or readouts were not found.");
 }
@@ -99,6 +113,7 @@ const GAME_STATES = Object.freeze({
   PLAYING: "playing",
   PAUSED: "paused",
   LEVEL_COMPLETE: "levelComplete",
+  LOST: "lost",
   WIN: "win",
 });
 
@@ -131,6 +146,7 @@ const gameState = {
   calibrationHoldSeconds: 0,
   barrierTime: 0,
   barrierCollision: false,
+  barrierHits: 0,
   barrierPositions: CALCIFYING_BARRIER.movers.map(({ startX }) => startX),
   motors: {
     left: false,
@@ -204,6 +220,7 @@ function updateTideReadouts() {
   tidePhaseOutput.textContent = `${tide.name} ${directionArrow}`;
   tideTimeToReversalOutput.textContent =
     `${tide.secondsUntilReversal.toFixed(1)} sec`;
+  barrierHitsOutput.textContent = `${gameState.barrierHits} / ${MAX_BARRIER_HITS}`;
 }
 
 function advanceTideAndBarriers(deltaSeconds) {
@@ -290,7 +307,8 @@ function updateCalibrationDisplay() {
     `Bring both motors within ±${rules.tolerance.toFixed(2)} V and hold steady for `
     + `${rules.holdDuration} seconds to start them.`
     + (gameState.level === 2
-      ? " Barriers sweep across the wiper near mid-phase; contact resets the hold."
+      ? " Barriers sweep across the wiper near mid-phase; each contact resets the hold."
+        + ` ${MAX_BARRIER_HITS} hits end the level.`
       : "");
   const status = getToleranceStatus();
   const bothInRange = status.left && status.right;
@@ -316,6 +334,8 @@ function updateCalibrationDisplay() {
     calibrationFeedback.textContent = "Calibration paused. Resume when you are ready.";
   } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
     calibrationFeedback.textContent = "Both motors are calibrated and running. Continue to the next level.";
+  } else if (gameState.current === GAME_STATES.LOST) {
+    calibrationFeedback.textContent = "Three barrier hits ended the level. Retry Level 2 or restart.";
   } else if (gameState.current === GAME_STATES.WIN) {
     calibrationFeedback.textContent = "Both motors are running. All levels are calibrated!";
   } else if (gameState.barrierCollision) {
@@ -366,18 +386,53 @@ function updateCalibration(deltaSeconds) {
 function updateGameActionButton() {
   if (gameState.current === GAME_STATES.MENU) {
     gameActionButton.textContent = "Start game";
-  } else if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
-    gameActionButton.textContent = "Continue to Level 2";
-  } else if (gameState.current === GAME_STATES.WIN) {
-    gameActionButton.textContent = "Play again";
   }
 
-  gameActionButton.hidden = [
-    GAME_STATES.PLAYING,
-    GAME_STATES.PAUSED,
-  ].includes(gameState.current);
+  gameActionButton.hidden = gameState.current !== GAME_STATES.MENU;
   pauseGameButton.hidden = gameState.current !== GAME_STATES.PLAYING;
   resumeGameButton.hidden = gameState.current !== GAME_STATES.PAUSED;
+}
+
+function updateGameDialog() {
+  let content = null;
+
+  if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
+    content = {
+      title: "Level 1 complete",
+      description: "Both motors are calibrated. Continue to the Calcifying Tide for the final challenge.",
+      action: "Continue to Level 2",
+    };
+  } else if (gameState.current === GAME_STATES.LOST) {
+    content = {
+      title: "Calibration lost",
+      description: `Three barrier hits ended Level 2. Retry the tide or restart from Level 1.`,
+      action: "Retry Level 2",
+      restart: "Restart from Level 1",
+    };
+  } else if (gameState.current === GAME_STATES.WIN) {
+    content = {
+      title: "Final victory",
+      description: "Both reef motors are calibrated. You completed the full reef calibration run!",
+      action: "Play again",
+    };
+  }
+
+  if (!content) {
+    if (gameDialog.open) {
+      gameDialog.close();
+    }
+    return;
+  }
+
+  gameDialogTitle.textContent = content.title;
+  gameDialogDescription.textContent = content.description;
+  gameDialogAction.textContent = content.action;
+  gameDialogRestart.hidden = !content.restart;
+  gameDialogRestart.textContent = content.restart || "";
+
+  if (!gameDialog.open) {
+    gameDialog.showModal();
+  }
 }
 
 function transitionGameState(nextState) {
@@ -395,6 +450,7 @@ function transitionGameState(nextState) {
   updateGameActionButton();
   updateCalibrationDisplay();
   updateTideReadouts();
+  updateGameDialog();
 }
 
 function setWiperPosition(position) {
@@ -414,6 +470,7 @@ function restartGame() {
   gameState.calibrationHoldSeconds = 0;
   gameState.barrierTime = 0;
   gameState.barrierCollision = false;
+  gameState.barrierHits = 0;
   gameState.barrierPositions = CALCIFYING_BARRIER.movers.map(({ startX }) => startX);
   gameState.motors.left = false;
   gameState.motors.right = false;
@@ -428,6 +485,23 @@ function restartGame() {
   updateGameActionButton();
   updateCalibrationDisplay();
   updateTideReadouts();
+}
+
+function retryLevelTwo() {
+  gameState.level = 2;
+  gameState.timeInState = 0;
+  gameState.elapsedPlayTime = 0;
+  gameState.reefTime = 0;
+  gameState.calibrationHoldSeconds = 0;
+  gameState.barrierTime = 0;
+  gameState.barrierCollision = false;
+  gameState.barrierHits = 0;
+  gameState.barrierPositions = CALCIFYING_BARRIER.movers.map(({ startX }) => startX);
+  gameState.motors.left = false;
+  gameState.motors.right = false;
+  previousFrameTime = null;
+  setWiperPosition(0.25);
+  transitionGameState(GAME_STATES.PLAYING);
 }
 
 function drawWire(points, color, glow) {
@@ -1041,12 +1115,23 @@ function updateGame(deltaSeconds) {
     gameState.elapsedPlayTime += deltaSeconds;
     if (gameState.level === 2) {
       advanceTideAndBarriers(deltaSeconds);
+      const previousCollision = gameState.barrierCollision;
       gameState.barrierCollision = isWiperCollidingWithBarrier();
+
+      if (gameState.barrierCollision && !previousCollision) {
+        gameState.barrierHits += 1;
+        if (gameState.barrierHits >= MAX_BARRIER_HITS) {
+          transitionGameState(GAME_STATES.LOST);
+        }
+      }
     } else {
       gameState.barrierCollision = false;
     }
     updateCalibration(deltaSeconds);
-  } else {
+  } else if (
+    gameState.current !== GAME_STATES.PAUSED
+    && gameState.current !== GAME_STATES.LOST
+  ) {
     gameState.barrierCollision = false;
   }
 
@@ -1150,6 +1235,7 @@ function performGameAction() {
     gameState.calibrationHoldSeconds = 0;
     gameState.barrierTime = 0;
     gameState.barrierCollision = false;
+    gameState.barrierHits = 0;
     gameState.barrierPositions = CALCIFYING_BARRIER.movers.map(({ startX }) => startX);
     gameState.motors.left = false;
     gameState.motors.right = false;
@@ -1161,6 +1247,19 @@ function performGameAction() {
 }
 
 gameActionButton.addEventListener("click", performGameAction);
+gameDialogAction.addEventListener("click", () => {
+  if (gameState.current === GAME_STATES.LEVEL_COMPLETE) {
+    performGameAction();
+  } else if (gameState.current === GAME_STATES.LOST) {
+    retryLevelTwo();
+  } else if (gameState.current === GAME_STATES.WIN) {
+    restartGame();
+  }
+});
+gameDialogRestart.addEventListener("click", restartGame);
+gameDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+});
 pauseGameButton.addEventListener("click", () => {
   transitionGameState(GAME_STATES.PAUSED);
   resumeGameButton.focus();

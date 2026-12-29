@@ -134,6 +134,10 @@
                 <dt>Time to reversal</dt>
                 <dd><output id="tide-time-to-reversal" aria-live="off">—</output></dd>
               </div>
+              <div>
+                <dt>Barrier hits</dt>
+                <dd><output id="barrier-hits" aria-live="polite">0 / 3</output></dd>
+              </div>
             </dl>
           </section>
         </aside>
@@ -154,6 +158,23 @@
               A/D anywhere on the page to move the wiper.
             </canvas>
           </div>
+          <dialog
+            id="game-dialog"
+            aria-labelledby="game-dialog-title"
+            aria-describedby="game-dialog-description"
+          >
+            <h2 id="game-dialog-title"></h2>
+            <p id="game-dialog-description"></p>
+            <div class="dialog-actions">
+              <button id="game-dialog-action" type="button"></button>
+              <button
+                id="game-dialog-restart"
+                class="button-secondary"
+                type="button"
+                hidden
+              ></button>
+            </div>
+          </dialog>
           <div class="game-controls" role="group" aria-label="Game controls">
             <button id="game-action" type="button">Start game</button>
             <button id="pause-game" type="button" hidden>Pause</button>
