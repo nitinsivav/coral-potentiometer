@@ -33,8 +33,9 @@ clear intervals long enough to calibrate. Contact resets the hold, so the player
 must time calibration around the hazard. Three distinct barrier hits lose Level
 2; the HUD shows the hit count. Accessible game windows offer Level 2 after
 Level 1, retry/restart after a loss, and a final victory after Level 2. The tide
-pauses with the game and resets on retry or restart. Progress also resets if
-either reading drifts out of range. Both motor indicators activate and their
+pauses with the game, and active play automatically pauses when its browser tab
+is hidden; the tide resets on retry or restart. Progress also resets if either
+reading drifts out of range. Both motor indicators activate and their
 rotors spin when calibration completes.
 Move the wiper by dragging it or using Left/Right, A/D,
 or Home/End; keyboard movement works without focusing a separate control. Hold
@@ -60,7 +61,8 @@ The following checks were played in a browser against the local page:
 - Leaving the Level 2 wiper out of range resulted in three barrier hits and
   the loss dialog. Retry reset the hit counter and tide; Restart returned to
   the Level 1 menu.
-- Pausing froze the tide countdown. Mouse dragging adjusted the wiper and
+- Pausing froze the tide countdown. A simulated hidden-tab event paused play
+  and required an explicit resume. Mouse dragging adjusted the wiper and
   updated both voltage readings. Both sound toggles changed their accessible
   pressed state and defaulted to off.
 - At viewport widths of 320, 375, 390, and 1440 CSS pixels, the page had no

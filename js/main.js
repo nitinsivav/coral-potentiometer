@@ -1352,6 +1352,12 @@ resumeGameButton.addEventListener("click", () => {
 });
 restartGameButton.addEventListener("click", restartGame);
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && gameState.current === GAME_STATES.PLAYING) {
+    transitionGameState(GAME_STATES.PAUSED);
+  }
+});
+
 document.addEventListener("keydown", (event) => {
   const target = event.target;
   const isHtmlElement = target instanceof HTMLElement;
